@@ -1,0 +1,8 @@
+*
+!.gitignore
+!bot.py
+!cloud.py
+!sent.json
+!.github/
+!.github/workflows/
+!.github/workflows/radar.yml
