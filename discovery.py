@@ -73,7 +73,7 @@ class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*args):return None
 
 
-def evidence(url):
+def evidence(url, anchors=None):
     host=hostname(url)
     if not host or urlsplit(url).port not in (443,None):return ''
     addresses=socket.getaddrinfo(host,443,type=socket.SOCK_STREAM)
@@ -81,7 +81,14 @@ def evidence(url):
     from offers import Text
     with build_opener(NoRedirect()).open(Request(url,headers={'User-Agent':'AI-Deal-Radar/3.0'}),timeout=6) as r:
         if r.headers.get_content_type()!='text/html':return ''
-        parser=Text();parser.feed(r.read(700000).decode('utf8','replace'));return ' '.join(' '.join(parser.words).split())
+        class Reader(Text):
+            def handle_starttag(self,tag,attrs):
+                super().handle_starttag(tag,attrs)
+                if anchors is not None and tag=='a' and not self.hidden:
+                    from urllib.parse import urljoin
+                    href=dict(attrs).get('href')
+                    if href:anchors.add(urljoin(url,href))
+        parser=Reader();parser.feed(r.read(2_000_000).decode('utf8','replace'));return ' '.join(' '.join(parser.words).split())
 
 
 def crosscheck(rows,now):

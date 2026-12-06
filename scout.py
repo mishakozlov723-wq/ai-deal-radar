@@ -24,6 +24,26 @@ def links(text):
             elif '.' in h and re.fullmatch('[a-z0-9.-]+',h) and not re.search(r'\.(?:png|jpg|svg|gif|pdf)$',urlsplit(u).path,re.I):yield h
 
 
+def plan_cards(pages,k,now):
+    from frontier import card, MODELS, BLOCK
+    found={}
+    for u,t in pages.items():
+        if not re.search(r'/pric(?:e|es|ing)|/plans',urlsplit(u).path,re.I):continue
+        for head in re.finditer(r'(?i)\bfree(?: plan| tier)?\s+\$0\b',t):
+            block=re.split(r'(?i)\b(?:team|enterprise|pro|business|starter)\s+(?:plan\s+)?\$\s*\d',t[head.start():head.start()+550],1)[0]
+            if BLOCK.search(block) or not re.search(r'(?i)\b(?:every model|all (?:available )?models)\b',block):continue
+            money=re.search(r'\$\s*(\d+(?:\.\d+)?)\s+(?:in )?credits\b',block,re.I)
+            if not money:continue
+            for mu,models in pages.items():
+                if not re.search(r'/(?:models?|supported-models)(?:[/-]|$)',urlsplit(mu).path,re.I):continue
+                for m in MODELS.finditer(models):
+                    if BLOCK.search(models[max(0,m.start()-70):m.end()+70]):continue
+                    c=card('Launch offer: $'+money[1]+' in free credits for '+m.group(),now,now,u,k)
+                    if c:
+                        c['model_source']=mu;found[c['id']]=c
+    return list(found.values())
+
+
 def scout(now,rows):
     from frontier import card,MODELS,BLOCK
     from expansion import language
@@ -46,13 +66,21 @@ def scout(now,rows):
             for k in links('LLM https://'+site):add(k,url.split('?')[0][:300])
     def verify(k):
         host=k.split('/')[0];base='https://'+k; seen=False; out=[]; pages={}; more=set()
-        for suffix in (('',) if host=='t.me' else ('/pricing','','/models')):
-            u=base+suffix
-            try:t=language(evidence(u))
+        queue=[base+s for s in (('',) if host=='t.me' else ('/pricing','','/models'))]; visited=set()
+        for u in queue:
+            if u in visited or len(visited)>=9:continue
+            visited.add(u); anchors=set()
+            try:t=language(evidence(u,anchors))
             except (OSError,ValueError):continue
             if len(t)<80:continue
             seen=True;pages[u]=t
             more.update(links(t))
+            for a in sorted(anchors):
+                parts=urlsplit(a)
+                if parts.query or parts.fragment:continue
+                if hostname(a)==host and re.search(r'/(?:models?|pricing|plans)(?:/|$)',parts.path) and a not in queue:queue.append(a)
+                if hostname(a)=='t.me':more.update(links('LLM '+a))
+        out.extend(plan_cards(pages,k,now))
         for u,t in pages.items():
             for part in re.split(r'(?<=[.!?])\s+|[。；;\n]',t):
                 if len(part)>1000 or BLOCK.search(part):continue
