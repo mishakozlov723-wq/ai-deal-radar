@@ -3,6 +3,12 @@ from cloud import select, DAY
 from offers import direct_url, feed_card, partner_card, PARTNERS
 
 class RadarTests(unittest.TestCase):
+    def test_payment_required(self):
+        from eligibility import needs_payment,reported_paywall
+        self.assertTrue(needs_payment('Bonus after your first $5 deposit'))
+        self.assertFalse(needs_payment('No minimum deposit required'))
+        self.assertTrue(reported_paywall({'url':'https://nrouter.ai/promo','benefit':'100 $ бесплатных кредитов'}))
+        self.assertFalse(reported_paywall({'url':'https://nrouter.ai/promo','benefit':'10 $ бесплатных кредитов'}))
     def test_free_plan_and_model_page(self):
         from scout import plan_cards
         pages={'https://example.org/pricing':'Free $0 / month $ 10 in credits every month Every model Starter $ 20', 'https://example.org/models/showcase':'Opus 5.5 vs GPT-6 Astra 98.4%'}

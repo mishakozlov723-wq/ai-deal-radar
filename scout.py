@@ -3,6 +3,7 @@ import concurrent.futures as cf
 import json
 import re
 from urllib.parse import urlsplit
+from urllib.parse import urlencode
 
 from discovery import ROOT, evidence, fetch, hostname
 
@@ -60,6 +61,17 @@ def scout(now,rows):
             except (OSError,ValueError):continue
             ok+=1
             for k in links(md):add(k,'https://github.com/'+tasks[f])
+    npm_before=len(sites); npm_packages=set(); npm_success=0
+    for term in ('keywords:ai-sdk-provider','keywords:llm-gateway','keywords:inference-api','keywords:openai-compatible'):
+        try:
+            data=json.loads(fetch('https://registry.npmjs.org/-/v1/search?'+urlencode({'text':term,'size':100})))
+            npm_success+=1
+            for row in data['objects']:
+                p=row['package']; npm_packages.add(p['name']); urls=p.get('links',{})
+                for h in links('LLM '+str(urls.get('homepage',''))):
+                    if h not in ('npmjs.com','www.npmjs.com'):add(h,'https://www.npmjs.com/package/'+p['name'])
+        except (OSError,ValueError,KeyError):continue
+    print('npm queries=%d unique_packages=%d new_sites=%d'%(npm_success,len(npm_packages),len(sites)-npm_before))
     for text,_,url,site in rows:
         for k in links(text):add(k,url.split('?')[0][:300])
         if SIGNAL.search(text) and site and re.fullmatch(r'[a-z0-9.-]+\.[a-z]{2,}',site):
@@ -98,7 +110,9 @@ def scout(now,rows):
                     for model in MODELS.finditer(models):
                         c=card('Launch offer: $'+money[1]+' in free credits for '+model.group(),now,now,u,k)
                         if c:c['model_source']=mu;out.append(c)
-        for c in out:c['conditions']=k+'. Бонус указан на сайте; дата запуска неизвестна. Активация и требования к карте не проверены.'
+        from eligibility import needs_payment
+        out=[c for c in out if not needs_payment(pages.get(c['url'],''))]
+        for c in out:c['conditions']=k+'. Бонус указан на сайте. Требования к оплате и регистрации не проверены при активации.'
         return seen,out,more
     group=sorted(sites,key=lambda k:(sites[k]['last'],k))[:48];read=0
     with cf.ThreadPoolExecutor(14) as p:

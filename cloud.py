@@ -28,6 +28,8 @@ def collect():
     now = int(time.time())
     from frontier import collect as frontier_collect
     result = frontier_collect(now)
+    from eligibility import reported_paywall, needs_payment
+    result=[c for c in result if not reported_paywall(c) and not needs_payment(c.get('conditions',''))]
     sites=read(ROOT/'scout.json',{'sites':{}})['sites']
     checked=sum(s.get('last',0)>=now for s in sites.values())
     write(CAT,dict(version=1,updated_at=now,offers=result,checked_sites=checked))
