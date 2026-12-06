@@ -3,7 +3,7 @@ const labels = { trial: 'Пробный доступ', credits: 'Кредиты'
 const formatDate = new Intl.DateTimeFormat('ru-RU', {day: 'numeric', month: 'long'});
 const formatTime = new Intl.DateTimeFormat('ru-RU', {day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'});
 const elem = (id) => document.getElementById(id);
-let offers = [], filter = 'all';
+let offers = [], filter = 'all', checked = 0;
 function node(tag, text, className) {
   const el = document.createElement(tag);
   el.textContent = text;
@@ -40,7 +40,7 @@ function render() {
   const rows = offers.filter(offer => (filter === 'all' || offer.kind === filter) && (!offer.expires || offer.expires * 1000 > Date.now()));
   elem('offers').replaceChildren(...rows.map(card));
   elem('count').textContent = countText(rows.length);
-  status(rows.length ? '' : filter === 'all' ? 'Пока нет предложений с подтверждёнными условиями. Загляните позже.' : 'В этой категории пока нет предложений. Посмотрите вкладку «Все».');
+  status(rows.length ? '' : filter === 'all' ? `Подтверждённых предложений пока нет. За последний проход проверено площадок: ${checked}. Когда найдётся подходящий вариант, бот пришлёт его в чат.` : 'В этой категории пока нет предложений. Посмотрите вкладку «Все».');
 }
 async function load() {
   const refresh = elem('refresh'); refresh.disabled = true;
@@ -51,6 +51,7 @@ async function load() {
     const data = await res.json();
     if (data.version !== 1 || !Array.isArray(data.offers)) throw new Error();
     offers = data.offers.filter(safe);
+    checked = Number(data.checked_sites) || 0;
     render();
     elem('updated').textContent = data.updated_at ? `Каталог обновлён ${formatTime.format(data.updated_at * 1000)}` : '';
   } catch {

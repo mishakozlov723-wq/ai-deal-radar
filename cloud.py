@@ -28,7 +28,9 @@ def collect():
     now = int(time.time())
     from frontier import collect as frontier_collect
     result = frontier_collect(now)
-    write(CAT,dict(version=1,updated_at=now,offers=result))
+    sites=read(ROOT/'scout.json',{'sites':{}})['sites']
+    checked=sum(s.get('last',0)>=now for s in sites.values())
+    write(CAT,dict(version=1,updated_at=now,offers=result,checked_sites=checked))
     print('Targeted catalog cards:',len(result))
 
 
@@ -110,5 +112,16 @@ def notify():
     print('One silent digest delivered:',len(cards),'offers')
 
 
+def status_message():
+    data=read(CAT,{'offers':[]})
+    count=len(data['offers'])
+    text=f'Последняя проверка: предложений в каталоге — {count}.' if count else 'Каталог пока пуст. Последняя проверка не подтвердила бесплатный доступ к выбранным моделям. Это не значит, что таких способов нет.'
+    chat=os.environ['RADAR_CHAT_ID']
+    keyboard={'inline_keyboard':[[{'text':'Открыть каталог','web_app':{'url':SITE}}]]}
+    msg=telegram('sendMessage',chat_id=chat,text=text,reply_markup=json.dumps(keyboard),disable_notification='true')
+    if str(msg['chat']['id'])!=chat:raise SystemExit('Recipient mismatch')
+    print('Status button delivered to paired chat')
+
+
 if __name__=='__main__':
-    {'collect':collect,'menu':menu,'notify':notify}[sys.argv[1]]()
+    {'collect':collect,'menu':menu,'notify':notify,'status':status_message}[sys.argv[1]]()

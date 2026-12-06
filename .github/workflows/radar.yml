@@ -1,6 +1,11 @@
 name: Radar
 on:
   workflow_dispatch:
+    inputs:
+      send_status:
+        description: Send one status button to the paired chat
+        type: boolean
+        default: false
   schedule:
     - cron: '7,22,37,52 * * * *'
 permissions:
@@ -32,7 +37,9 @@ jobs:
       - run: |
           python3 cloud.py menu
           python3 cloud.py notify
+          if [ "$SEND_STATUS" = true ]; then python3 cloud.py status; fi
         env:
+          SEND_STATUS: ${{ inputs.send_status }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           RADAR_CHAT_ID: ${{ secrets.RADAR_CHAT_ID }}
       - name: Remember deliveries
