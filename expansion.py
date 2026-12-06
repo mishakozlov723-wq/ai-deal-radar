@@ -9,6 +9,8 @@ from urllib.request import Request,urlopen
 from discovery import ROOT, TERMS, evidence, fetch, hostname, parse_feed
 
 
+LITELLM_EVERY = 6 * 3600
+
 def language(text):
     text=re.sub(r'(?i)не распространяется|не действует|только платн\w*|акция закончилась|不适用|不支持|已结束|仅限付费',' excluded ',text)
     text=re.sub(r'(?i)с сегодняшнего дня|сегодня запускаем|стартовая акция|на старте|今日起|上线福利|限时活动',' starting today ',text)
@@ -16,7 +18,7 @@ def language(text):
     text=re.sub(r'(?:注册即送|赠送|赠)\s*(\d+(?:\.\d+)?)\s*美元(?:额度)?',r' $\1 in free credits ',text)
     text=re.sub(r'(?i)(\d+)\s*(?:бесплатных токенов|免费令牌)',r' \1 free tokens ',text)
     text=re.sub(r'(?i)(\d+)\s*(?:дней бесплатно|天免费)',r' \1-day free trial ',text)
-    return re.sub(r'([\u3400-\u9fff])(?=[A-Za-z0-9])|(?<=[A-Za-z0-9])([\u3400-\u9fff])',lambda m:(m[1]+' ') if m[1] else (' '+m[2]),text)
+    return re.sub(r'([㐀-鿿])(?=[A-Za-z0-9])|(?<=[A-Za-z0-9])([㐀-鿿])',lambda m:(m[1]+' ') if m[1] else (' '+m[2]),text)
 
 
 def load_state():
@@ -35,10 +37,13 @@ def extra(now,names):
                 try: out.append((tasks[f],f.result()))
                 except (OSError,ValueError,TypeError,KeyError):pass
         return out
-    try:
-        data=json.loads(fetch('https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json',24000000))
-        st['litellm']=sorted({v['litellm_provider'] for v in data.values() if isinstance(v,dict) and re.fullmatch(r'[\w.-]{2,64}',str(v.get('litellm_provider','')))})
-    except (OSError,ValueError):counts['litellm_failed']=1
+    if now-st.get('litellm_at',0)>=LITELLM_EVERY or not st['litellm']:
+        try:
+            data=json.loads(fetch('https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json',24000000))
+            st['litellm']=sorted({v['litellm_provider'] for v in data.values() if isinstance(v,dict) and re.fullmatch(r'[\w.-]{2,64}',str(v.get('litellm_provider','')))})
+            st['litellm_at']=int(now)
+        except (OSError,ValueError):counts['litellm_failed']=1
+    else:counts['litellm_cached']=1
     counts['litellm_provider_ids']=len(st['litellm'])
     import xml.etree.ElementTree as ET
     try:

@@ -45,6 +45,10 @@ def plan_cards(pages,k,now):
     return list(found.values())
 
 
+def owner(c):
+    # Older offers lack 'site'; their domain may carry a www. prefix the site key lacks.
+    return c.get('site') or (c.get('domain') or '').removeprefix('www.')
+
 def scout(now,rows):
     from frontier import card,MODELS,BLOCK
     from expansion import language
@@ -122,7 +126,7 @@ def scout(now,rows):
         if not out:
             candidate=lead(pages,k,now)
             if candidate:out.append(candidate)
-        for c in out:c['payment_signal']=needs_payment(pages.get(c['url'],''))
+        for c in out:c['payment_signal']=needs_payment(pages.get(c['url'],''));c['site']=k
         return seen,out,more
     group=sorted(sites,key=lambda k:(sites[k]['last'],k))[:48];read=0
     with cf.ThreadPoolExecutor(14) as p:
@@ -132,7 +136,7 @@ def scout(now,rows):
             for c in out:
                 old=st['offers'].get(c['id'],{});c.update(stamp=old.get('stamp',now),checked=now);st['offers'][c['id']]=c
             if seen:
-                live={c['id'] for c in out};st['offers']={i:c for i,c in st['offers'].items() if i in live or c['domain']!=k}
+                live={c['id'] for c in out};st['offers']={i:c for i,c in st['offers'].items() if i in live or owner(c)!=k}
     st['offers']={i:c for i,c in st['offers'].items() if now-c['checked']<7*86400}
     path.write_text(json.dumps(st,ensure_ascii=False,sort_keys=True,indent=1)+'\n',encoding='utf8'); print('SCOUT directories=%d sites=%d newly_discovered=%d checked=%d readable=%d offers=%d'%(ok,len(sites),len(sites)-before,len(group),read,len(st['offers'])))
     return list(st['offers'].values())

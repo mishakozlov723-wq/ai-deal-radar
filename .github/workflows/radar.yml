@@ -19,13 +19,23 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     environment:
       name: github-pages
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           ref: main
+      # Scan state changes every run; keep it in the Actions cache, not in git history.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            scout.json
+            watch.json
+            providers.json
+            docs/catalog.json
+          key: radar-state-${{ github.run_id }}
+          restore-keys: radar-state-
       - run: python3 -m unittest -v
       - run: python3 cloud.py reports
         env:
@@ -46,15 +56,19 @@ jobs:
           SEND_STATUS: ${{ inputs.send_status }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           RADAR_CHAT_ID: ${{ secrets.RADAR_CHAT_ID }}
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        if: always()
+        with:
+          path: |
+            scout.json
+            watch.json
+            providers.json
+            docs/catalog.json
+          key: radar-state-${{ github.run_id }}
       - name: Remember deliveries
         if: always()
         run: |
-          test -f docs/catalog.json || exit 0
-          git add -- docs/catalog.json
           if test -f blocked.json; then git add -- blocked.json; fi
-          if test -f providers.json; then git add -- providers.json; fi
-          if test -f watch.json; then git add -- watch.json; fi
-          if test -f scout.json; then git add -- scout.json; fi
           if test -f digest.json; then git add -- digest.json; fi
           git diff --cached --quiet && exit 0
           git -c user.name=radar -c user.email=radar@users.noreply.github.com commit -m 'Record delivered offers'

@@ -1,20 +1,18 @@
-import concurrent.futures as futures
 import json
 import os
-import sqlite3
 import sys
 import re
 import time
 from pathlib import Path
 
-from bot import request, scan
-from offers import PARTNERS, direct_url, feed_card, page, partner_card
+from bot import request
 
 ROOT = Path(__file__).resolve().parent
 CAT = ROOT / 'docs' / 'catalog.json'
 STATE = ROOT / 'digest.json'
 SITE = 'https://mishakozlov723-wq.github.io/ai-deal-radar/'
 DAY = 86400
+KEEP_SENT = 30 * DAY
 
 
 def read(path, fallback):
@@ -38,42 +36,15 @@ def collect():
     print('Targeted catalog cards:',len(result))
 
 
-def _legacy_collect():
-    now = int(time.time())
-    old = read(CAT, {'offers': []})
-    previous = {c['id']: c for c in old['offers']}
-    db = sqlite3.connect(':memory:')
-    db.execute('CREATE TABLE deals(k TEXT PRIMARY KEY,url TEXT UNIQUE,title TEXT,body TEXT,stamp REAL,sent INTEGER DEFAULT 0)')
-    scan(db)
-    jobs = [(s[2],s,None) for s in PARTNERS]
-    for row in db.execute('SELECT k,url,title,body,stamp FROM deals ORDER BY stamp DESC LIMIT 100'):
-        url = direct_url(row[1])
-        if url:
-            jobs.append((url,None,row))
-    cards = {}
-    def check(job):
-        url, spec, row = job
-        try:
-            landing, text = page(url)
-            c = partner_card(spec, landing, text, now) if spec else feed_card(row, landing, text)
-            return [c] if c else []
-        except (OSError, ValueError, TimeoutError):
-            return [c for c in previous.values() if c['url'] == url and now-c.get('checked',0)<DAY]
-    with futures.ThreadPoolExecutor(8) as pool:
-        for group in pool.map(check,jobs):
-            for c in group:
-                c.setdefault('checked',now)
-                c['stamp'] = previous.get(c['id'],c)['stamp']
-                cards[c['id']] = c
-    result = sorted(cards.values(),key=lambda c:(-c['stamp'],c['product']))
-    write(CAT,dict(version=1,updated_at=now,offers=result))
-    print('Catalog cards:',len(result))
-
-
 def select(cards, state, now):
     if now-state.get('last',0)<DAY:
         return []
     return [c for c in cards if c['id'] not in state.get('sent',{}) and (not c['expires'] or c['expires']>now)][:3]
+
+
+def prune_sent(sent, live, now):
+    # Forget old deliveries, but never an offer that is still listed, so it is not resent.
+    return {k:t for k,t in sent.items() if k in live or now-t < KEEP_SENT}
 
 
 def telegram(method, **args):
@@ -132,6 +103,7 @@ def notify():
     telegram('sendMessage',chat_id=os.environ['RADAR_CHAT_ID'],text='\n\n'.join(lines),reply_markup=json.dumps(keyboard,ensure_ascii=False),disable_notification='true')
     state['last'] = int(time.time())
     state['sent'].update({c['id']:state['last'] for c in cards})
+    state['sent'] = prune_sent(state['sent'], {c['id'] for c in read(CAT,{'offers':[]})['offers']}, state['last'])
     write(STATE,state)
     print('One silent digest delivered:',len(cards),'offers')
 

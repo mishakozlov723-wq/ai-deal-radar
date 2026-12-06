@@ -1,6 +1,5 @@
 import unittest
 from cloud import select, DAY
-from offers import direct_url, feed_card, partner_card, PARTNERS
 
 class RadarTests(unittest.TestCase):
     def test_manual_review_not_hidden(self):
@@ -64,16 +63,13 @@ class RadarTests(unittest.TestCase):
         self.assertEqual(select(cards,{'last':now-DAY,'sent':{'0':now}},now)[0]['id'],'1')
         self.assertFalse(select([dict(id='expired',expires=now)],{},now))
 
-    def test_reject_bad_links_and_irrelevant_news(self):
-        for url in ['https://bit.ly/offer','https://news.google.com/rss/articles/foo','http://kiro.dev/','https://kiro.dev.attacker.com/promo']:
-            self.assertFalse(direct_url(url))
-        url='https://kiro.dev/pricing/'
-        self.assertFalse(feed_card(('',url,'Free cash flow in AI','',0),url,'free cash flow'))
-        self.assertFalse(partner_card(PARTNERS[1],url,'This trial ended',0))
+    def test_sent_history_pruned_but_live_kept(self):
+        from cloud import prune_sent, KEEP_SENT
+        now=100*DAY
+        sent={'old':now-KEEP_SENT-1,'recent':now-DAY,'old_live':now-KEEP_SENT-1}
+        self.assertEqual(prune_sent(sent,{'old_live'},now),{'recent':now-DAY,'old_live':now-KEEP_SENT-1})
 
-    def test_english_input_russian_output(self):
-        url='https://cursor.com/students'
-        text='Cursor offers a 7-day free trial'
-        card=feed_card(('',url,text,'',123),url,text)
-        self.assertIn('Пробный доступ',card['benefit'])
-        self.assertNotIn('free trial',str(card))
+    def test_scout_offer_owner(self):
+        from scout import owner
+        self.assertEqual(owner({'domain':'www.example.com'}),'example.com')
+        self.assertEqual(owner({'domain':'t.me','site':'t.me/demo_bot'}),'t.me/demo_bot')
