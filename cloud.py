@@ -26,6 +26,14 @@ def write(path, data):
 
 def collect():
     now = int(time.time())
+    from frontier import collect as frontier_collect
+    result = frontier_collect(now)
+    write(CAT,dict(version=1,updated_at=now,offers=result))
+    print('Targeted catalog cards:',len(result))
+
+
+def _legacy_collect():
+    now = int(time.time())
     old = read(CAT, {'offers': []})
     previous = {c['id']: c for c in old['offers']}
     db = sqlite3.connect(':memory:')

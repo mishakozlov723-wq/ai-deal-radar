@@ -3,6 +3,15 @@ from cloud import select, DAY
 from offers import direct_url, feed_card, partner_card, PARTNERS
 
 class RadarTests(unittest.TestCase):
+    def test_frontier_selection(self):
+        from frontier import card, WINDOW
+        def check(s, age=0):
+            return card('Launch offer: '+s, 999999-age, 999999, 'https://github.com/a/b/releases/tag/v2','a/b')
+        self.assertTrue(check('$5 in free credits for Claude Opus 5.5'))
+        self.assertTrue(check('GPT-6.10 Astra gets 500 free tokens'))
+        for s in ('200 free tokens for Nova-3','$5 in free credits for Opus 5.4','500 free tokens for GPT-6.2 Sol','Opus 5.5 excluded from $5 in free credits'):
+            self.assertFalse(check(s))
+        self.assertFalse(check('Opus 5.5 gets 500 free tokens',WINDOW+1))
     def test_throttle_and_duplicates(self):
         cards=[dict(id=str(i),expires=None) for i in range(5)]
         now=10*DAY

@@ -2,6 +2,7 @@
 !.gitignore
 !bot.py
 !cloud.py
+!frontier.py
 !offers.py
 !test_radar.py
 !digest.json
