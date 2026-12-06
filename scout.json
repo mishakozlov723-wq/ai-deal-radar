@@ -1,5 +1,18 @@
 {
- "offers": {},
+ "offers": {
+  "7f3530f0f3c2cef36dd6a29a32c33cc9ba50b4d8fcf6e4b7bf579eb66421133c": {
+   "benefit": "100 $ бесплатных кредитов",
+   "checked": 1796568857,
+   "conditions": "nrouter.ai. Бонус указан на сайте; дата запуска неизвестна. Активация и требования к карте не проверены.",
+   "domain": "nrouter.ai",
+   "expires": null,
+   "id": "7f3530f0f3c2cef36dd6a29a32c33cc9ba50b4d8fcf6e4b7bf579eb66421133c",
+   "kind": "credits",
+   "product": "Claude Opus 5.5",
+   "stamp": 1796568857,
+   "url": "https://nrouter.ai/models/anthropic-claude-opus-5-5"
+  }
+ },
  "sites": {
   "adityasolanki24.github.io": {
    "first": 1796568281,
@@ -49,6 +62,12 @@
    "source": "https://apilayer.com",
    "status": "unreadable"
   },
+  "api.deepseek.com": {
+   "first": 1796568857,
+   "last": 1796568857,
+   "source": "https://dev.to/iman_dehghan_3756233ab024/build-a-chatgpt-style-ai-coding-assistant-with-deepseek-nodejs-and-vanilla-javascript-2510",
+   "status": "unreadable"
+  },
   "api.githubcopilot.com": {
    "first": 1796568281,
    "last": 1796568546,
@@ -57,9 +76,9 @@
   },
   "api.inferindex.dev": {
    "first": 1796568546,
-   "last": 0,
+   "last": 1796568857,
    "source": "https://inferindex.dev",
-   "status": "pending"
+   "status": "unreadable"
   },
   "api.linear.app": {
    "first": 1796568281,
@@ -90,6 +109,18 @@
    "last": 1796568546,
    "source": "https://agentnexus.app",
    "status": "unreadable"
+  },
+  "api.nrouter.ai": {
+   "first": 1796568857,
+   "last": 0,
+   "source": "https://nrouter.ai",
+   "status": "pending"
+  },
+  "api.ofox.ai": {
+   "first": 1796568857,
+   "last": 0,
+   "source": "https://ofox.ai",
+   "status": "pending"
   },
   "api.resend.com": {
    "first": 1796568281,
@@ -319,6 +350,12 @@
    "source": "https://github.com/LiLittleCat/awesome-free-chatgpt",
    "status": "unreadable"
   },
+  "claude.com": {
+   "first": 1796568857,
+   "last": 1796568857,
+   "source": "https://dev.to/alanwest/mistral-vibe-vs-claude-code-for-large-codebases-57x-cheaper-25-points-behind-4jj1",
+   "status": "unconfirmed"
+  },
   "claude.free2gpt.xyz": {
    "first": 1796568281,
    "last": 1796568281,
@@ -331,11 +368,23 @@
    "source": "https://github.com/public-apis/public-apis",
    "status": "unconfirmed"
   },
+  "cli.sentry.dev": {
+   "first": 1796568857,
+   "last": 0,
+   "source": "https://mcp.sentry.dev",
+   "status": "pending"
+  },
   "cloud.trycorpus.ai": {
    "first": 1796568281,
    "last": 1796568281,
    "source": "https://github.com/public-apis/public-apis",
    "status": "unconfirmed"
+  },
+  "code.claude.com": {
+   "first": 1796568857,
+   "last": 1796568857,
+   "source": "https://dev.to/alanwest/mistral-vibe-vs-claude-code-for-large-codebases-57x-cheaper-25-points-behind-4jj1",
+   "status": "unreadable"
   },
   "coingecko-longtail-agent.yan8925298.workers.dev": {
    "first": 1796568281,
@@ -441,9 +490,9 @@
   },
   "example.com": {
    "first": 1796568546,
-   "last": 0,
+   "last": 1796568857,
    "source": "https://goldbean-api.xyz",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "fka.gumroad.com": {
    "first": 1796568281,
@@ -591,243 +640,273 @@
   },
   "instackreview.com": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796568857,
    "source": "https://answerline.dev",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "internals.laxmena.com": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796568857,
    "source": "https://news.ycombinator.com/item",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "investors.nerdwalle": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796568857,
    "source": "https://answerline.dev",
-   "status": "pending"
+   "status": "unreadable"
   },
   "laya.harshad.eu.org": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796568857,
    "source": "https://github.com/public-apis/public-apis",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "leanpub.com": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796568857,
    "source": "https://dev.to/alwyabdullah/the-4-row-dataset-that-a-famous-ai-model-could-not-learn-25mo",
-   "status": "pending"
+   "status": "unconfirmed"
+  },
+  "learn.chatgpt.com": {
+   "first": 1796568857,
+   "last": 1796568857,
+   "source": "https://dev.to/alanwest/mistral-vibe-vs-claude-code-for-large-codebases-57x-cheaper-25-points-behind-4jj1",
+   "status": "unconfirmed"
   },
   "lite-api.jup.ag": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796568857,
    "source": "https://dev.to/xgbtxy/shipping-three-stateless-x402-mcp-workers-on-cloudflare-endpoint-auditing-solana-exit-curves-and-1pl8",
-   "status": "pending"
+   "status": "unreadable"
   },
   "llm.huashuyz.com": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796568857,
    "source": "https://github.com/LiLittleCat/awesome-free-chatgpt",
-   "status": "pending"
+   "status": "unreadable"
   },
   "llmrun.dev": {
    "first": 1796568281,
+   "last": 1796568857,
+   "source": "https://llmrun.dev",
+   "status": "unconfirmed"
+  },
+  "llmtr.com": {
+   "first": 1796568281,
+   "last": 1796568857,
+   "source": "https://github.com/public-apis/public-apis",
+   "status": "unconfirmed"
+  },
+  "lobechat.com": {
+   "first": 1796568281,
+   "last": 1796568857,
+   "source": "https://github.com/LiLittleCat/awesome-free-chatgpt",
+   "status": "unreadable"
+  },
+  "looz.togoder.click": {
+   "first": 1796568281,
+   "last": 1796568857,
+   "source": "https://news.ycombinator.com/item",
+   "status": "unconfirmed"
+  },
+  "loupe.legal": {
+   "first": 1796568281,
+   "last": 1796568857,
+   "source": "https://github.com/public-apis/public-apis",
+   "status": "unconfirmed"
+  },
+  "lucyesl.com": {
+   "first": 1796568281,
+   "last": 1796568857,
+   "source": "https://github.com/public-apis/public-apis",
+   "status": "unconfirmed"
+  },
+  "maven.com": {
+   "first": 1796568281,
+   "last": 1796568857,
+   "source": "https://github.com/aishwaryanr/awesome-generative-ai-guide",
+   "status": "unconfirmed"
+  },
+  "mcp-x402.onrender.com": {
+   "first": 1796568281,
+   "last": 1796568857,
+   "source": "https://github.com/public-apis/public-apis",
+   "status": "unreadable"
+  },
+  "mcp.answerline.dev": {
+   "first": 1796568281,
+   "last": 1796568857,
+   "source": "https://answerline.dev",
+   "status": "unreadable"
+  },
+  "mcp.inferindex.dev": {
+   "first": 1796568546,
+   "last": 1796568857,
+   "source": "https://inferindex.dev",
+   "status": "unreadable"
+  },
+  "mcp.owlmem.com": {
+   "first": 1796568281,
+   "last": 1796568857,
+   "source": "https://dev.to/owlmem-team/code-maps-give-every-ai-the-same-picture-of-your-repo-4nd8",
+   "status": "unreadable"
+  },
+  "mcp.sentry.dev": {
+   "first": 1796568281,
+   "last": 1796568857,
+   "source": "https://agentnexus.app",
+   "status": "unconfirmed"
+  },
+  "mcp.supabase.com": {
+   "first": 1796568281,
+   "last": 1796568857,
+   "source": "https://agentnexus.app",
+   "status": "unreadable"
+  },
+  "messengerx.rtfd.io": {
+   "first": 1796568281,
+   "last": 1796568857,
+   "source": "https://github.com/public-apis/public-apis",
+   "status": "unreadable"
+  },
+  "mistral.ai": {
+   "first": 1796568857,
+   "last": 1796568857,
+   "source": "https://dev.to/alanwest/mistral-vibe-vs-claude-code-for-large-codebases-57x-cheaper-25-points-behind-4jj1",
+   "status": "unconfirmed"
+  },
+  "modelcontextprotocol.io": {
+   "first": 1796568281,
+   "last": 1796568857,
+   "source": "https://github.com/public-apis/public-apis",
+   "status": "unreadable"
+  },
+  "models.github.ai": {
+   "first": 1796568546,
+   "last": 1796568857,
+   "source": "https://github.com/raven-clown/transponder/releases/tag/v0.3.4",
+   "status": "unreadable"
+  },
+  "monday.com": {
+   "first": 1796568281,
+   "last": 1796568857,
+   "source": "https://answerline.dev",
+   "status": "unconfirmed"
+  },
+  "munzaisolutions.com": {
+   "first": 1796568281,
+   "last": 1796568857,
+   "source": "https://answerline.dev",
+   "status": "unconfirmed"
+  },
+  "narayanaraj.com": {
+   "first": 1796568281,
+   "last": 1796568857,
+   "source": "https://dev.to/syed_anzar/llm-cost-optimization-production-routing-prompt-caching-hybrid-model-routing-and-token-math-24a7",
+   "status": "unreadable"
+  },
+  "noqt.no-qt.chatgpt.site": {
+   "first": 1796568281,
+   "last": 1796568857,
+   "source": "https://github.com/public-apis/public-apis",
+   "status": "unconfirmed"
+  },
+  "nrouter.ai": {
+   "first": 1796568281,
+   "last": 1796568857,
+   "source": "https://github.com/public-apis/public-apis",
+   "status": "offer"
+  },
+  "observability.mcp.cloudflare.com": {
+   "first": 1796568281,
+   "last": 1796568857,
+   "source": "https://agentnexus.app",
+   "status": "unreadable"
+  },
+  "ofox.ai": {
+   "first": 1796568281,
+   "last": 1796568857,
+   "source": "https://dev.to/markee/i-built-a-free-calculator-to-estimate-llm-api-costs-before-i-get-the-bill-2ifd",
+   "status": "unconfirmed"
+  },
+  "ollama.com": {
+   "first": 1796568857,
    "last": 0,
    "source": "https://llmrun.dev",
    "status": "pending"
   },
-  "llmtr.com": {
-   "first": 1796568281,
-   "last": 0,
-   "source": "https://github.com/public-apis/public-apis",
-   "status": "pending"
-  },
-  "lobechat.com": {
-   "first": 1796568281,
-   "last": 0,
-   "source": "https://github.com/LiLittleCat/awesome-free-chatgpt",
-   "status": "pending"
-  },
-  "looz.togoder.click": {
-   "first": 1796568281,
-   "last": 0,
-   "source": "https://news.ycombinator.com/item",
-   "status": "pending"
-  },
-  "loupe.legal": {
-   "first": 1796568281,
-   "last": 0,
-   "source": "https://github.com/public-apis/public-apis",
-   "status": "pending"
-  },
-  "lucyesl.com": {
-   "first": 1796568281,
-   "last": 0,
-   "source": "https://github.com/public-apis/public-apis",
-   "status": "pending"
-  },
-  "maven.com": {
-   "first": 1796568281,
-   "last": 0,
-   "source": "https://github.com/aishwaryanr/awesome-generative-ai-guide",
-   "status": "pending"
-  },
-  "mcp-x402.onrender.com": {
-   "first": 1796568281,
-   "last": 0,
-   "source": "https://github.com/public-apis/public-apis",
-   "status": "pending"
-  },
-  "mcp.answerline.dev": {
-   "first": 1796568281,
-   "last": 0,
-   "source": "https://answerline.dev",
-   "status": "pending"
-  },
-  "mcp.inferindex.dev": {
-   "first": 1796568546,
-   "last": 0,
-   "source": "https://inferindex.dev",
-   "status": "pending"
-  },
-  "mcp.owlmem.com": {
-   "first": 1796568281,
-   "last": 0,
-   "source": "https://dev.to/owlmem-team/code-maps-give-every-ai-the-same-picture-of-your-repo-4nd8",
-   "status": "pending"
-  },
-  "mcp.sentry.dev": {
-   "first": 1796568281,
-   "last": 0,
-   "source": "https://agentnexus.app",
-   "status": "pending"
-  },
-  "mcp.supabase.com": {
-   "first": 1796568281,
-   "last": 0,
-   "source": "https://agentnexus.app",
-   "status": "pending"
-  },
-  "messengerx.rtfd.io": {
-   "first": 1796568281,
-   "last": 0,
-   "source": "https://github.com/public-apis/public-apis",
-   "status": "pending"
-  },
-  "modelcontextprotocol.io": {
-   "first": 1796568281,
-   "last": 0,
-   "source": "https://github.com/public-apis/public-apis",
-   "status": "pending"
-  },
-  "models.github.ai": {
-   "first": 1796568546,
-   "last": 0,
-   "source": "https://github.com/raven-clown/transponder/releases/tag/v0.3.4",
-   "status": "pending"
-  },
-  "monday.com": {
-   "first": 1796568281,
-   "last": 0,
-   "source": "https://answerline.dev",
-   "status": "pending"
-  },
-  "munzaisolutions.com": {
-   "first": 1796568281,
-   "last": 0,
-   "source": "https://answerline.dev",
-   "status": "pending"
-  },
-  "narayanaraj.com": {
-   "first": 1796568281,
-   "last": 0,
-   "source": "https://dev.to/syed_anzar/llm-cost-optimization-production-routing-prompt-caching-hybrid-model-routing-and-token-math-24a7",
-   "status": "pending"
-  },
-  "noqt.no-qt.chatgpt.site": {
-   "first": 1796568281,
-   "last": 0,
-   "source": "https://github.com/public-apis/public-apis",
-   "status": "pending"
-  },
-  "nrouter.ai": {
-   "first": 1796568281,
-   "last": 0,
-   "source": "https://github.com/public-apis/public-apis",
-   "status": "pending"
-  },
-  "observability.mcp.cloudflare.com": {
-   "first": 1796568281,
-   "last": 0,
-   "source": "https://agentnexus.app",
-   "status": "pending"
-  },
-  "ofox.ai": {
-   "first": 1796568281,
-   "last": 0,
-   "source": "https://dev.to/markee/i-built-a-free-calculator-to-estimate-llm-api-costs-before-i-get-the-bill-2ifd",
-   "status": "pending"
-  },
   "ones.com": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796568857,
    "source": "https://answerline.dev",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "onomeo.com": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796568857,
    "source": "https://github.com/public-apis/public-apis",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "open-assistant.io": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796568857,
    "source": "https://github.com/LiLittleCat/awesome-free-chatgpt",
-   "status": "pending"
+   "status": "unreadable"
   },
   "openai.com": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796568857,
    "source": "https://github.com/LiLittleCat/awesome-free-chatgpt",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "openpath.sh": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796568857,
    "source": "https://github.com/public-apis/public-apis",
-   "status": "pending"
+   "status": "unreadable"
   },
   "openrouter.ai": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796568857,
    "source": "https://github.com/public-apis/public-apis",
+   "status": "unconfirmed"
+  },
+  "packages.ones.com": {
+   "first": 1796568857,
+   "last": 0,
+   "source": "https://ones.com",
    "status": "pending"
   },
   "piszczek.pl": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796568857,
    "source": "https://github.com/public-apis/public-apis",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "pithio.dev": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796568857,
    "source": "https://news.ycombinator.com/item",
-   "status": "pending"
+   "status": "unconfirmed"
+  },
+  "platform.claude.com": {
+   "first": 1796568857,
+   "last": 1796568857,
+   "source": "https://dev.to/alanwest/mistral-vibe-vs-claude-code-for-large-codebases-57x-cheaper-25-points-behind-4jj1",
+   "status": "unconfirmed"
   },
   "podiatristtested.co": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796568857,
    "source": "https://answerline.dev",
-   "status": "pending"
+   "status": "unreadable"
   },
   "poe.com": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796568857,
    "source": "https://github.com/LiLittleCat/awesome-free-chatgpt",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "quelllm.fr": {
    "first": 1796568281,
@@ -857,6 +936,12 @@
    "first": 1796568281,
    "last": 0,
    "source": "https://dev.to/benkelaya/own-your-ai-open-weight-models-have-caught-up-the-local-inference-engine-is-now-the-bottleneck-24a3",
+   "status": "pending"
+  },
+  "sentry.example.com": {
+   "first": 1796568857,
+   "last": 0,
+   "source": "https://mcp.sentry.dev",
    "status": "pending"
   },
   "siliconfloor.com": {
@@ -1043,6 +1128,12 @@
    "first": 1796568281,
    "last": 0,
    "source": "https://answerline.dev",
+   "status": "pending"
+  },
+  "www.anthropic.com": {
+   "first": 1796568857,
+   "last": 0,
+   "source": "https://dev.to/alanwest/mistral-vibe-vs-claude-code-for-large-codebases-57x-cheaper-25-points-behind-4jj1",
    "status": "pending"
   },
   "www.bestbuy.com": {
