@@ -1,5 +1,19 @@
 {
  "offers": {
+  "06920f155899a424e058a932eed9e1bf827c59bb00fb582446ddf5d1f7fe3e9c": {
+   "benefit": "На сайте упоминается пробный доступ",
+   "checked": 1796570294,
+   "conditions": "Для ручной проверки: не подтверждено, что бонус покрывает Opus 5.5+ или Astra 6.2+. Условия оплаты неизвестны.",
+   "domain": "tooljet.com",
+   "expires": null,
+   "id": "06920f155899a424e058a932eed9e1bf827c59bb00fb582446ddf5d1f7fe3e9c",
+   "kind": "trial",
+   "payment_signal": false,
+   "product": "tooljet.com",
+   "stamp": 1796570294,
+   "tier": "Для проверки",
+   "url": "https://tooljet.com/pricing"
+  },
   "7f3530f0f3c2cef36dd6a29a32c33cc9ba50b4d8fcf6e4b7bf579eb66421133c": {
    "benefit": "100 $ бесплатных кредитов",
    "checked": 1796568857,
@@ -31,6 +45,12 @@
    "last": 1796568281,
    "source": "https://github.com/adityasolanki24/so101-failure-recovery/releases/tag/original-loop-repeat-v1",
    "status": "unreadable"
+  },
+  "advent-of-slop.quesma.com": {
+   "first": 1796570294,
+   "last": 1796570294,
+   "source": "https://news.ycombinator.com/item",
+   "status": "unconfirmed"
   },
   "agent-core-docs.pages.jangts.cafe": {
    "first": 1796569529,
@@ -72,6 +92,12 @@
    "first": 1796569529,
    "last": 1796569529,
    "source": "https://www.npmjs.com/package/@aihubmix/ai-sdk-provider",
+   "status": "unconfirmed"
+  },
+  "aimodelcalendar.com": {
+   "first": 1796570294,
+   "last": 1796570294,
+   "source": "https://news.ycombinator.com/item",
    "status": "unconfirmed"
   },
   "ainative.studio": {
@@ -218,11 +244,17 @@
    "source": "https://aihubmix.com",
    "status": "unreadable"
   },
+  "api.otari.ai": {
+   "first": 1796570294,
+   "last": 0,
+   "source": "https://otari.ai",
+   "status": "pending"
+  },
   "api.pyai.com": {
    "first": 1796569806,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://pyai.com",
-   "status": "pending"
+   "status": "unreadable"
   },
   "api.resend.com": {
    "first": 1796568281,
@@ -232,15 +264,21 @@
   },
   "api.sentiogate.dev": {
    "first": 1796569806,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://sentiogate.app",
-   "status": "pending"
+   "status": "unreadable"
   },
   "api.sference.com": {
    "first": 1796569806,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://sference.com",
-   "status": "pending"
+   "status": "unreadable"
+  },
+  "api.specstream.ai": {
+   "first": 1796570294,
+   "last": 1796570294,
+   "source": "https://dev.to/specstream/we-benchmarked-300-live-agent-queries-across-exa-tavily-and-specstream-the-hidden-13x-to-17x-llm-4l1c",
+   "status": "unconfirmed"
   },
   "api.star-history.com": {
    "first": 1796568281,
@@ -253,6 +291,12 @@
    "last": 1796568546,
    "source": "https://agentnexus.app",
    "status": "unreadable"
+  },
+  "api.teamorouter.com": {
+   "first": 1796570294,
+   "last": 0,
+   "source": "https://teamorouter.com",
+   "status": "pending"
   },
   "api.together.xyz": {
    "first": 1796568546,
@@ -377,6 +421,12 @@
   "blog.etherpk.com": {
    "first": 1796568281,
    "last": 1796568281,
+   "source": "https://news.ycombinator.com/item",
+   "status": "unconfirmed"
+  },
+  "blog.thepixelary.com": {
+   "first": 1796570294,
+   "last": 1796570294,
    "source": "https://news.ycombinator.com/item",
    "status": "unconfirmed"
   },
@@ -520,9 +570,9 @@
   },
   "clickhouse.com": {
    "first": 1796569806,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://selfhost.dev",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "clienzo.co": {
    "first": 1796569806,
@@ -724,9 +774,9 @@
   },
   "facilitator.openagentpay.dev": {
    "first": 1796569806,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://openagentpay.dev",
-   "status": "pending"
+   "status": "unreadable"
   },
   "fast-editor.github.io": {
    "first": 1796569529,
@@ -754,9 +804,9 @@
   },
   "gate.openagentpay.dev": {
    "first": 1796569806,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://openagentpay.dev",
-   "status": "pending"
+   "status": "unreadable"
   },
   "gateway.hebo.ai": {
    "first": 1796569529,
@@ -769,6 +819,12 @@
    "last": 1796568546,
    "source": "https://github.com/public-apis/public-apis",
    "status": "unreadable"
+  },
+  "gestalt.stream": {
+   "first": 1796570294,
+   "last": 1796570294,
+   "source": "https://news.ycombinator.com/item",
+   "status": "unconfirmed"
   },
   "githubcopilot.com": {
    "first": 1796569806,
@@ -958,9 +1014,9 @@
   },
   "internal-api.service": {
    "first": 1796569806,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://openagentpay.dev",
-   "status": "pending"
+   "status": "unreadable"
   },
   "internals.laxmena.com": {
    "first": 1796568281,
@@ -973,6 +1029,12 @@
    "last": 1796568857,
    "source": "https://answerline.dev",
    "status": "unreadable"
+  },
+  "jspann.me": {
+   "first": 1796570294,
+   "last": 1796570294,
+   "source": "https://news.ycombinator.com/item",
+   "status": "unconfirmed"
   },
   "klarkxy.github.io": {
    "first": 1796569529,
@@ -1120,9 +1182,9 @@
   },
   "mcp.resend.com": {
    "first": 1796569806,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://resend.com",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "mcp.sentry.dev": {
    "first": 1796568281,
@@ -1136,6 +1198,12 @@
    "source": "https://agentnexus.app",
    "status": "unreadable"
   },
+  "meetblogging.tech": {
+   "first": 1796570294,
+   "last": 1796570294,
+   "source": "https://dev.to/yangkai/build-your-first-mcp-server-the-smallest-useful-one-step-by-step-28hc",
+   "status": "unconfirmed"
+  },
   "messengerx.rtfd.io": {
    "first": 1796568281,
    "last": 1796568857,
@@ -1146,6 +1214,12 @@
    "first": 1796569529,
    "last": 1796569529,
    "source": "https://www.npmjs.com/package/min-agent",
+   "status": "unreadable"
+  },
+  "mind.sabi.com": {
+   "first": 1796570294,
+   "last": 1796570294,
+   "source": "https://news.ycombinator.com/item",
    "status": "unreadable"
   },
   "mistral.ai": {
@@ -1298,6 +1372,12 @@
    "source": "https://www.npmjs.com/package/orrery-node",
    "status": "unconfirmed"
   },
+  "otari.ai": {
+   "first": 1796570294,
+   "last": 1796570294,
+   "source": "https://news.ycombinator.com/item",
+   "status": "unconfirmed"
+  },
   "packages.ones.com": {
    "first": 1796568857,
    "last": 1796569806,
@@ -1344,6 +1424,12 @@
    "first": 1796569529,
    "last": 1796569806,
    "source": "https://www.npmjs.com/package/@popnow/ai-sdk-provider",
+   "status": "unconfirmed"
+  },
+  "pretrainbench.org": {
+   "first": 1796570294,
+   "last": 1796570294,
+   "source": "https://news.ycombinator.com/item",
    "status": "unconfirmed"
   },
   "pyai.com": {
@@ -1418,6 +1504,12 @@
    "source": "https://www.npmjs.com/package/@sentiogate/sdk",
    "status": "unconfirmed"
   },
+  "sentiogate.dev": {
+   "first": 1796570294,
+   "last": 1796570294,
+   "source": "https://api.sentiogate.dev",
+   "status": "unconfirmed"
+  },
   "sentry.example.com": {
    "first": 1796568857,
    "last": 1796569806,
@@ -1466,10 +1558,22 @@
    "source": "https://answerline.dev",
    "status": "unconfirmed"
   },
+  "solvequantumgravity.com": {
+   "first": 1796570294,
+   "last": 1796570294,
+   "source": "https://github.com/PhantasticUniverse/solve-quantum-gravity/releases/tag/v0.8.1",
+   "status": "unconfirmed"
+  },
   "sonify.mattdeeds.com": {
    "first": 1796569529,
    "last": 1796569806,
    "source": "https://news.ycombinator.com/item",
+   "status": "unconfirmed"
+  },
+  "specstream.ai": {
+   "first": 1796570294,
+   "last": 1796570294,
+   "source": "https://dev.to/specstream/we-benchmarked-300-live-agent-queries-across-exa-tavily-and-specstream-the-hidden-13x-to-17x-llm-4l1c",
    "status": "unconfirmed"
   },
   "star-history.com": {
@@ -1504,159 +1608,165 @@
   },
   "tanstack.com": {
    "first": 1796569529,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://www.npmjs.com/package/@tanstack/ai-llmgateway",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "tanvo.ai": {
    "first": 1796569529,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://www.npmjs.com/package/@tanvoai/ai-provider",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "teamorouter.com": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://github.com/public-apis/public-apis",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "techcrunch.com": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://news.ycombinator.com/item",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "theaioperator.io": {
    "first": 1796569529,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://github.com/eugeniughelbur/obsidian-second-brain/releases/tag/v0.21.0",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "theopenapps.com": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://github.com/public-apis/public-apis",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "thepointsguy.com": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://answerline.dev",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "theworkeditguide.bl": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://answerline.dev",
-   "status": "pending"
+   "status": "unreadable"
+  },
+  "thomask.github.io": {
+   "first": 1796570294,
+   "last": 1796570294,
+   "source": "https://thomask.github.io/WaveformQL/",
+   "status": "unreadable"
   },
   "tiangong.kunlun.com": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://github.com/LiLittleCat/awesome-free-chatgpt",
-   "status": "pending"
+   "status": "unreadable"
   },
   "together.xyz": {
    "first": 1796569806,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://api.together.xyz",
-   "status": "pending"
+   "status": "unreadable"
   },
   "tokedex.artificialanalysis.ai": {
    "first": 1796569529,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://www.npmjs.com/package/@tokedex/codecs",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "tokenhubs.dev": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://dev.to/markee/i-built-a-free-calculator-to-estimate-llm-api-costs-before-i-get-the-bill-2ifd",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "tokenlab.sh": {
    "first": 1796569529,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://www.npmjs.com/package/@tokenlabai/mcp-server",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "tokenroute.app": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://github.com/public-apis/public-apis",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "tongyi.aliyun.com": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://github.com/LiLittleCat/awesome-free-chatgpt",
-   "status": "pending"
+   "status": "unreadable"
   },
   "tonsofskills.com": {
    "first": 1796569529,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://www.npmjs.com/package/@intentsolutionsio/openrouter-pack",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "tooljet.com": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://dev.to/nocobase/7-open-source-and-self-hosted-ai-platforms-for-secure-business-ai-43kc",
-   "status": "pending"
+   "status": "offer"
   },
   "tools.yukai.uk": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://github.com/public-apis/public-apis",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "umer-jahangier.github.io": {
    "first": 1796569529,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://www.npmjs.com/package/@umer-jahangier/claude-nonstop",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "upgradedpoints.com": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://answerline.dev",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "uplinkswitch.com": {
    "first": 1796569529,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://www.npmjs.com/package/@uplinkswitch/ai-sdk-provider",
-   "status": "pending"
+   "status": "unreadable"
   },
   "us.soundcore.com": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://answerline.dev",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "ustechautomations.c": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://answerline.dev",
-   "status": "pending"
+   "status": "unreadable"
   },
   "vdmnexus.com": {
    "first": 1796569529,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://www.npmjs.com/package/@vdm-nexus/ai-sdk-provider",
-   "status": "pending"
+   "status": "unreadable"
   },
   "verisky.app": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://news.ycombinator.com/item",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "wall-city-last-sortie.meleeisdeveloping.chatgpt.site": {
    "first": 1796568281,
-   "last": 0,
+   "last": 1796570294,
    "source": "https://news.ycombinator.com/item",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "wallabytoken.com": {
    "first": 1796569529,
@@ -1706,10 +1816,22 @@
    "source": "https://answerline.dev",
    "status": "pending"
   },
+  "www.aichatwrapped.com": {
+   "first": 1796570294,
+   "last": 0,
+   "source": "https://www.aichatwrapped.com",
+   "status": "pending"
+  },
   "www.ainative.studio": {
    "first": 1796569806,
    "last": 0,
    "source": "https://api.ainative.studio",
+   "status": "pending"
+  },
+  "www.alignmentforum.org": {
+   "first": 1796570294,
+   "last": 0,
+   "source": "https://news.ycombinator.com/item",
    "status": "pending"
   },
   "www.allsweb.com": {
@@ -1910,6 +2032,12 @@
    "source": "https://api.moonshot.cn",
    "status": "pending"
   },
+  "www.nature.com": {
+   "first": 1796570294,
+   "last": 0,
+   "source": "https://news.ycombinator.com/item",
+   "status": "pending"
+  },
   "www.nautili.ai": {
    "first": 1796569529,
    "last": 0,
@@ -1994,10 +2122,28 @@
    "source": "https://github.com/public-apis/public-apis",
    "status": "pending"
   },
+  "www.programmablemutter.com": {
+   "first": 1796570294,
+   "last": 0,
+   "source": "https://news.ycombinator.com/item",
+   "status": "pending"
+  },
+  "www.pyai.com": {
+   "first": 1796570294,
+   "last": 0,
+   "source": "https://api.pyai.com",
+   "status": "pending"
+  },
   "www.pymnts.com": {
    "first": 1796568281,
    "last": 0,
    "source": "https://dev.to/benkelaya/own-your-ai-open-weight-models-have-caught-up-the-local-inference-engine-is-now-the-bottleneck-24a3",
+   "status": "pending"
+  },
+  "www.qurren.com": {
+   "first": 1796570294,
+   "last": 0,
+   "source": "https://news.ycombinator.com/item",
    "status": "pending"
   },
   "www.reddit.com": {
@@ -2022,6 +2168,18 @@
    "first": 1796568281,
    "last": 0,
    "source": "https://answerline.dev",
+   "status": "pending"
+  },
+  "www.sentiogate.dev": {
+   "first": 1796570294,
+   "last": 0,
+   "source": "https://api.sentiogate.dev",
+   "status": "pending"
+  },
+  "www.sference.com": {
+   "first": 1796570294,
+   "last": 0,
+   "source": "https://api.sference.com",
    "status": "pending"
   },
   "www.shopify.com": {
@@ -2052,6 +2210,12 @@
    "first": 1796568281,
    "last": 0,
    "source": "https://answerline.dev",
+   "status": "pending"
+  },
+  "www.specstream.ai": {
+   "first": 1796570294,
+   "last": 0,
+   "source": "https://api.specstream.ai",
    "status": "pending"
   },
   "www.stacknpilot.com": {
@@ -2142,6 +2306,12 @@
    "first": 1796569806,
    "last": 0,
    "source": "https://clienzo.co",
+   "status": "pending"
+  },
+  "yourdomain.com": {
+   "first": 1796570294,
+   "last": 0,
+   "source": "https://dev.to/dev_rishav/robotstxt-ai-training-opt-out-the-usageai-training-token-explained-27mh",
    "status": "pending"
   },
   "zyq-chatgpt.github.io": {

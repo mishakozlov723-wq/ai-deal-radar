@@ -1,6 +1,34 @@
 {
   "version": 1,
-  "updated_at": 1796569806,
-  "offers": [],
+  "updated_at": 1796570294,
+  "offers": [
+    {
+      "id": "06920f155899a424e058a932eed9e1bf827c59bb00fb582446ddf5d1f7fe3e9c",
+      "kind": "trial",
+      "product": "tooljet.com",
+      "benefit": "На сайте упоминается пробный доступ",
+      "conditions": "Для ручной проверки: не подтверждено, что бонус покрывает Opus 5.5+ или Astra 6.2+. Условия оплаты неизвестны.",
+      "url": "https://tooljet.com/pricing",
+      "domain": "tooljet.com",
+      "stamp": 1796570294,
+      "expires": null,
+      "tier": "Для проверки",
+      "payment_signal": false,
+      "checked": 1796570294
+    },
+    {
+      "benefit": "100 $ бонусом после пополнения на 5 $",
+      "checked": 1796568857,
+      "conditions": "По проверке пользователя: сначала нужно внести 5 $. Регистрация сложная.",
+      "domain": "nrouter.ai",
+      "expires": null,
+      "id": "7f3530f0f3c2cef36dd6a29a32c33cc9ba50b4d8fcf6e4b7bf579eb66421133c",
+      "kind": "credits",
+      "product": "Claude Opus 5.5",
+      "stamp": 1796568857,
+      "url": "https://nrouter.ai/models/anthropic-claude-opus-5-5",
+      "tier": "Нужно пополнение"
+    }
+  ],
   "checked_sites": 48
 }
