@@ -117,9 +117,12 @@ def scout(now,rows):
                     for model in MODELS.finditer(models):
                         c=card('Launch offer: $'+money[1]+' in free credits for '+model.group(),now,now,u,k)
                         if c:c['model_source']=mu;out.append(c)
-        from eligibility import needs_payment
-        out=[c for c in out if not needs_payment(pages.get(c['url'],''))]
+        from eligibility import lead,needs_payment
         for c in out:c['conditions']=k+'. Бонус указан на сайте. Требования к оплате и регистрации не проверены при активации.'
+        if not out:
+            candidate=lead(pages,k,now)
+            if candidate:out.append(candidate)
+        for c in out:c['payment_signal']=needs_payment(pages.get(c['url'],''))
         return seen,out,more
     group=sorted(sites,key=lambda k:(sites[k]['last'],k))[:48];read=0
     with cf.ThreadPoolExecutor(14) as p:

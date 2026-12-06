@@ -3,6 +3,13 @@ from cloud import select, DAY
 from offers import direct_url, feed_card, partner_card, PARTNERS
 
 class RadarTests(unittest.TestCase):
+    def test_manual_review_not_hidden(self):
+        from eligibility import lead,present
+        u='https://example.org/pricing'
+        c=lead({u:'LLM gateway with a 7-day free trial'},'example.org',100)
+        self.assertEqual(present(c)['tier'],'Для проверки')
+        self.assertEqual(present(dict(c,url='https://nrouter.ai/pricing',benefit='100 $ бесплатных кредитов'))['tier'],'Нужно пополнение')
+        self.assertFalse(lead({u:'A calendar with a free trial'},'example.org',100))
     def test_owner_report(self):
         from cloud import report_id
         k='a'*64; msg={'chat':{'type':'private','id':9},'from':{'id':9},'text':'/start bad_'+k[:32]}

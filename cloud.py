@@ -29,9 +29,9 @@ def collect():
     now = int(time.time())
     from frontier import collect as frontier_collect
     result = frontier_collect(now)
-    from eligibility import reported_paywall, needs_payment
+    from eligibility import present
     blocked=read(ROOT/'blocked.json',[])
-    result=[c for c in result if c['id'] not in blocked and not reported_paywall(c) and not needs_payment(c.get('conditions',''))]
+    result=[present(c) for c in result if c['id'] not in blocked]
     sites=read(ROOT/'scout.json',{'sites':{}})['sites']
     checked=sum(s.get('last',0)>=now for s in sites.values())
     write(CAT,dict(version=1,updated_at=now,offers=result,checked_sites=checked))
@@ -125,7 +125,7 @@ def notify():
     if not cards:
         print('Digest skipped: no new offers or within 24 hours')
         return
-    lines = ['Впервые в подборке: бесплатный доступ к ИИ']
+    lines = ['Возможности для проверки']
     for c in cards:
         lines.append(c['product']+': '+c['benefit']+'.\n'+c['conditions'])
     keyboard = {'inline_keyboard':[[{'text':'Открыть каталог','web_app':{'url':SITE}}]]}

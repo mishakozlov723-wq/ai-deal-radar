@@ -25,7 +25,7 @@ function card(offer) {
   const article = node('article', '', 'card');
   const heading = node('div', '', 'card-head');
   heading.append(node('span', offer.product, 'product'), node('span', labels[offer.kind], 'kind'));
-  article.append(heading, node('h3', offer.benefit), node('p', offer.conditions, 'conditions'));
+  article.append(heading, node('h3', offer.benefit), node('strong', offer.tier || 'Для проверки'), node('p', offer.conditions, 'conditions'));
   if (offer.expires) article.append(node('p', `Действует до ${formatDate.format(offer.expires * 1000)}`, 'expiry'));
   const link = node('a', `Условия на ${offer.domain.replace(/^www\./, '')} ↗`, 'action');
   link.href = offer.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
