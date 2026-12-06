@@ -14,10 +14,46 @@
   }
  },
  "sites": {
+  "2kw.ai": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/@2kw/ai-mcp-server",
+   "status": "unconfirmed"
+  },
+  "369777.cc": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://dev.to/marksixdata/i-built-a-free-mark-six-draw-dataset-and-api-3266-macau-hong-kong-results-in-csvjson-cc-by-5dpm",
+   "status": "unconfirmed"
+  },
   "adityasolanki24.github.io": {
    "first": 1796568281,
    "last": 1796568281,
    "source": "https://github.com/adityasolanki24/so101-failure-recovery/releases/tag/original-loop-repeat-v1",
+   "status": "unreadable"
+  },
+  "agent-core-docs.pages.jangts.cafe": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/@jangts/agent-core",
+   "status": "unreadable"
+  },
+  "agentic-affairs.com": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://dev.to/kami_butt_69b922ade8de012/how-ai-agents-perform-planning-and-task-decomposition-39bk",
+   "status": "unconfirmed"
+  },
+  "agenticprimitives.dev": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/@agenticprimitives/model-gateway",
+   "status": "unconfirmed"
+  },
+  "agentinc.fun": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/@agent-inc/ai-sdk-provider",
    "status": "unreadable"
   },
   "agentnexus.app": {
@@ -32,6 +68,18 @@
    "source": "https://news.ycombinator.com/item",
    "status": "unconfirmed"
   },
+  "aihubmix.com": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/@aihubmix/ai-sdk-provider",
+   "status": "unconfirmed"
+  },
+  "ainative.studio": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/ainative-openai",
+   "status": "unconfirmed"
+  },
   "airatecard.com": {
    "first": 1796568281,
    "last": 1796568281,
@@ -44,11 +92,35 @@
    "source": "https://github.com/public-apis/public-apis",
    "status": "unconfirmed"
   },
+  "alisioair.com": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/@alisio/sdk",
+   "status": "unconfirmed"
+  },
+  "allansantos-dv.github.io": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/@allansantos-dev/agent-launcher",
+   "status": "unconfirmed"
+  },
   "answerline.dev": {
    "first": 1796568281,
    "last": 1796568281,
    "source": "https://github.com/public-apis/public-apis",
    "status": "unconfirmed"
+  },
+  "apartejs.dev": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/@aparte/core",
+   "status": "unconfirmed"
+  },
+  "api.ainative.studio": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://ainative.studio",
+   "status": "pending"
   },
   "api.answerline.dev": {
    "first": 1796568281,
@@ -60,6 +132,18 @@
    "first": 1796568281,
    "last": 1796568546,
    "source": "https://apilayer.com",
+   "status": "unreadable"
+  },
+  "api.appaigateway.com": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://appaigateway.com",
+   "status": "pending"
+  },
+  "api.clienzo.co": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://dev.to/clienzodotco/what-is-a-social-media-mcp-server-how-it-works-with-examples-12jn",
    "status": "unreadable"
   },
   "api.deepseek.com": {
@@ -79,6 +163,12 @@
    "last": 1796568857,
    "source": "https://inferindex.dev",
    "status": "unreadable"
+  },
+  "api.kunavo.com": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://kunavo.com",
+   "status": "pending"
   },
   "api.linear.app": {
    "first": 1796568281,
@@ -112,14 +202,20 @@
   },
   "api.nrouter.ai": {
    "first": 1796568857,
-   "last": 0,
+   "last": 1796569529,
    "source": "https://nrouter.ai",
-   "status": "pending"
+   "status": "unreadable"
   },
   "api.ofox.ai": {
    "first": 1796568857,
-   "last": 0,
+   "last": 1796569529,
    "source": "https://ofox.ai",
+   "status": "unreadable"
+  },
+  "api.openai.com": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://aihubmix.com",
    "status": "pending"
   },
   "api.resend.com": {
@@ -162,6 +258,12 @@
    "first": 1796568281,
    "last": 1796568281,
    "source": "https://news.ycombinator.com/item",
+   "status": "unconfirmed"
+  },
+  "appaigateway.com": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/@maxceem/agw",
    "status": "unconfirmed"
   },
   "apps.apple.com": {
@@ -229,6 +331,24 @@
    "last": 1796568281,
    "source": "https://dev.to/xgbtxy/shipping-three-stateless-x402-mcp-workers-on-cloudflare-endpoint-auditing-solana-exit-curves-and-1pl8",
    "status": "unreadable"
+  },
+  "bizrouter.ai": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/bizrouter",
+   "status": "unconfirmed"
+  },
+  "blockrun.ai": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/@blockrun/llm",
+   "status": "unconfirmed"
+  },
+  "blog.alb42.de": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://news.ycombinator.com/item",
+   "status": "unconfirmed"
   },
   "blog.etherpk.com": {
    "first": 1796568281,
@@ -370,9 +490,9 @@
   },
   "cli.sentry.dev": {
    "first": 1796568857,
-   "last": 0,
+   "last": 1796569529,
    "source": "https://mcp.sentry.dev",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "cloud.trycorpus.ai": {
    "first": 1796568281,
@@ -391,6 +511,12 @@
    "last": 1796568281,
    "source": "https://dev.to/xgbtxy/shipping-three-stateless-x402-mcp-workers-on-cloudflare-endpoint-auditing-solana-exit-curves-and-1pl8",
    "status": "unconfirmed"
+  },
+  "console.appaigateway.com": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://appaigateway.com",
+   "status": "pending"
   },
   "console.groq.com": {
    "first": 1796568281,
@@ -416,10 +542,40 @@
    "source": "https://answerline.dev",
    "status": "unconfirmed"
   },
+  "crowllm.com": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/crowllm-mcp",
+   "status": "unconfirmed"
+  },
   "dabloons.net": {
    "first": 1796568281,
    "last": 1796568281,
    "source": "https://github.com/public-apis/public-apis",
+   "status": "unreadable"
+  },
+  "darkrishabh.github.io": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/agent-skills-eval",
+   "status": "unreadable"
+  },
+  "dartix.live": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/@dartix-software-solutions/ai-gate",
+   "status": "unreadable"
+  },
+  "data.hyperdash.com": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://dev.to/hyperdash/hyperliquid-order-book-api-what-l2-l4-and-book-history-cost-56ih",
+   "status": "unreadable"
+  },
+  "data.jiangzhang.ca": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://dev.to/signals_api/ai-signals-this-week-2026-11-30-to-2026-12-06-what-actually-moved-7pm",
    "status": "unreadable"
   },
   "dev.to": {
@@ -428,11 +584,23 @@
    "source": "https://dev.to/aiskillsteam/ai-agents-explained-with-a-game-npc-brain-tools-and-the-loop-8m9",
    "status": "unconfirmed"
   },
+  "directionallylocal.com": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/@hotcell/sdk",
+   "status": "unconfirmed"
+  },
   "divero.pro": {
    "first": 1796568281,
    "last": 1796568546,
    "source": "https://dev.to/syed_anzar/llm-cost-optimization-production-routing-prompt-caching-hybrid-model-routing-and-token-math-24a7",
    "status": "unconfirmed"
+  },
+  "docs.appaigateway.com": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://appaigateway.com",
+   "status": "pending"
   },
   "docs.mistral.ai": {
    "first": 1796568281,
@@ -482,17 +650,47 @@
    "source": "https://github.com/LiLittleCat/awesome-free-chatgpt",
    "status": "unconfirmed"
   },
+  "eivindkjosbakken.substack.com": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://dev.to/eivindkjosbakken/how-to-orchestrate-100-agents-with-claude-code-3jeb",
+   "status": "unreadable"
+  },
   "engine.com": {
    "first": 1796568281,
    "last": 1796568546,
    "source": "https://answerline.dev",
    "status": "unconfirmed"
   },
+  "eppen.github.io": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/@luban-code/luban-code",
+   "status": "unreadable"
+  },
   "example.com": {
    "first": 1796568546,
    "last": 1796568857,
    "source": "https://goldbean-api.xyz",
    "status": "unconfirmed"
+  },
+  "expo-ai-kit.dev": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/expo-ai-kit",
+   "status": "unconfirmed"
+  },
+  "fast-editor.github.io": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/lynkr",
+   "status": "unreadable"
+  },
+  "firefox2100.github.io": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/@dsh-ai-providers/openai-compatible",
+   "status": "unreadable"
   },
   "fka.gumroad.com": {
    "first": 1796568281,
@@ -506,11 +704,23 @@
    "source": "https://dev.to/seanjhkwon/foragent-private-phone-numbers-so-ai-agents-can-call-across-apps-and-machines-176",
    "status": "unconfirmed"
   },
+  "gateway.hebo.ai": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://hebo.ai",
+   "status": "pending"
+  },
   "geokeo.com": {
    "first": 1796568281,
    "last": 1796568546,
    "source": "https://github.com/public-apis/public-apis",
    "status": "unreadable"
+  },
+  "gitlab.com": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/@bytesbrains/cruise-worker",
+   "status": "unconfirmed"
   },
   "gitvolt.com": {
    "first": 1796568281,
@@ -524,6 +734,12 @@
    "source": "https://github.com/public-apis/public-apis",
    "status": "unconfirmed"
   },
+  "glimlang.org": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/glim-huggingface",
+   "status": "unreadable"
+  },
   "go.filestack.com": {
    "first": 1796568281,
    "last": 1796568546,
@@ -534,6 +750,12 @@
    "first": 1796568281,
    "last": 1796568546,
    "source": "https://github.com/public-apis/public-apis",
+   "status": "unconfirmed"
+  },
+  "guardbee.ai": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/@guardbee/mcp-security-proxy",
    "status": "unconfirmed"
   },
   "gujurialekha.github.io": {
@@ -552,6 +774,12 @@
    "first": 1796568281,
    "last": 1796568546,
    "source": "https://answerline.dev",
+   "status": "unconfirmed"
+  },
+  "hebo.ai": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/@hebo-ai/gateway",
    "status": "unconfirmed"
   },
   "heck.ai": {
@@ -614,6 +842,18 @@
    "source": "https://news.ycombinator.com/item",
    "status": "unconfirmed"
   },
+  "icernigoj.github.io": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/llmao",
+   "status": "unreadable"
+  },
+  "inboost.pro": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/@inboost-pro/inboost-ai-proxy",
+   "status": "unreadable"
+  },
   "inboxesim.com": {
    "first": 1796568281,
    "last": 1796568546,
@@ -625,6 +865,18 @@
    "last": 1796568546,
    "source": "https://github.com/public-apis/public-apis",
    "status": "unconfirmed"
+  },
+  "indiainsurances.com": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://dev.to/indiainsurances/suicide-clause-revival-window-section-45-four-indian-term-plans-read-clause-by-clause-through-a-4mic",
+   "status": "unreadable"
+  },
+  "indiapropertyregister.com": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://dev.to/indiapropertyregister/sale-inheritance-court-order-reading-two-jaipur-villages-mutation-registers-through-an-mcp-27b4",
+   "status": "unreadable"
   },
   "inferencejungle.com": {
    "first": 1796568281,
@@ -656,6 +908,24 @@
    "source": "https://answerline.dev",
    "status": "unreadable"
   },
+  "klarkxy.github.io": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/@klarkxy/dsh-magpie",
+   "status": "unreadable"
+  },
+  "krouter.kodelyth.com": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/@sifxprime/krouter",
+   "status": "unconfirmed"
+  },
+  "kunavo.com": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/kunavo-ai-sdk-provider",
+   "status": "unconfirmed"
+  },
   "laya.harshad.eu.org": {
    "first": 1796568281,
    "last": 1796568857,
@@ -674,11 +944,23 @@
    "source": "https://dev.to/alanwest/mistral-vibe-vs-claude-code-for-large-codebases-57x-cheaper-25-points-behind-4jj1",
    "status": "unconfirmed"
   },
+  "letools.dev": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/decisionlint-mcp",
+   "status": "unconfirmed"
+  },
   "lite-api.jup.ag": {
    "first": 1796568281,
    "last": 1796568857,
    "source": "https://dev.to/xgbtxy/shipping-three-stateless-x402-mcp-workers-on-cloudflare-endpoint-auditing-solana-exit-curves-and-1pl8",
    "status": "unreadable"
+  },
+  "llm.do": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/llm.do",
+   "status": "unconfirmed"
   },
   "llm.huashuyz.com": {
    "first": 1796568281,
@@ -703,6 +985,12 @@
    "last": 1796568857,
    "source": "https://github.com/LiLittleCat/awesome-free-chatgpt",
    "status": "unreadable"
+  },
+  "lodestone.extrafemi.com": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/@extrafemi-ai/lodestone",
+   "status": "unconfirmed"
   },
   "looz.togoder.click": {
    "first": 1796568281,
@@ -770,11 +1058,23 @@
    "source": "https://github.com/public-apis/public-apis",
    "status": "unreadable"
   },
+  "min-agent.com": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/min-agent",
+   "status": "unreadable"
+  },
   "mistral.ai": {
    "first": 1796568857,
    "last": 1796568857,
    "source": "https://dev.to/alanwest/mistral-vibe-vs-claude-code-for-large-codebases-57x-cheaper-25-points-behind-4jj1",
    "status": "unconfirmed"
+  },
+  "model-orchestrator.aunysillyme.dev": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/model-orchestrator",
+   "status": "unreadable"
   },
   "modelcontextprotocol.io": {
    "first": 1796568281,
@@ -824,6 +1124,12 @@
    "source": "https://agentnexus.app",
    "status": "unreadable"
   },
+  "ocracloud.com": {
+   "first": 1796569529,
+   "last": 1796569529,
+   "source": "https://www.npmjs.com/package/@open-cr-agent/runtime-direct",
+   "status": "unconfirmed"
+  },
   "ofox.ai": {
    "first": 1796568281,
    "last": 1796568857,
@@ -832,15 +1138,21 @@
   },
   "ollama.com": {
    "first": 1796568857,
-   "last": 0,
+   "last": 1796569529,
    "source": "https://llmrun.dev",
-   "status": "pending"
+   "status": "unconfirmed"
   },
   "ones.com": {
    "first": 1796568281,
    "last": 1796568857,
    "source": "https://answerline.dev",
    "status": "unconfirmed"
+  },
+  "onetagai.com": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/ai-sdk-onetag",
+   "status": "pending"
   },
   "onomeo.com": {
    "first": 1796568281,
@@ -853,6 +1165,12 @@
    "last": 1796568857,
    "source": "https://github.com/LiLittleCat/awesome-free-chatgpt",
    "status": "unreadable"
+  },
+  "openagentpay.dev": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/agentpay-core-sdk",
+   "status": "pending"
   },
   "openai.com": {
    "first": 1796568281,
@@ -872,10 +1190,22 @@
    "source": "https://github.com/public-apis/public-apis",
    "status": "unconfirmed"
   },
+  "orrerynode.com": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/orrery-node",
+   "status": "pending"
+  },
   "packages.ones.com": {
    "first": 1796568857,
    "last": 0,
    "source": "https://ones.com",
+   "status": "pending"
+  },
+  "phantom.codes": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/@phantomcodes/cli",
    "status": "pending"
   },
   "piszczek.pl": {
@@ -908,10 +1238,28 @@
    "source": "https://github.com/LiLittleCat/awesome-free-chatgpt",
    "status": "unconfirmed"
   },
+  "popnow.ai": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/@popnow/ai-sdk-provider",
+   "status": "pending"
+  },
+  "pyai.com": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/@pyai/sdk",
+   "status": "pending"
+  },
   "quelllm.fr": {
    "first": 1796568281,
    "last": 0,
    "source": "https://github.com/public-apis/public-apis",
+   "status": "pending"
+  },
+  "qvac.tether.io": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/@qvac/ai-sdk-provider",
    "status": "pending"
   },
   "registry.modelcontextprotocol.io": {
@@ -932,10 +1280,34 @@
    "source": "https://answerline.dev",
    "status": "pending"
   },
+  "scaledthought.com": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/scaledthought",
+   "status": "pending"
+  },
+  "scopeblind.com": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/protect-mcp",
+   "status": "pending"
+  },
   "sebastianraschka.com": {
    "first": 1796568281,
    "last": 0,
    "source": "https://dev.to/benkelaya/own-your-ai-open-weight-models-have-caught-up-the-local-inference-engine-is-now-the-bottleneck-24a3",
+   "status": "pending"
+  },
+  "selfhost.dev": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/@selfhost.dev/mcp-server",
+   "status": "pending"
+  },
+  "sentiogate.app": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/@sentiogate/sdk",
    "status": "pending"
   },
   "sentry.example.com": {
@@ -944,10 +1316,28 @@
    "source": "https://mcp.sentry.dev",
    "status": "pending"
   },
+  "sference.com": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/@sference/vercel-provider",
+   "status": "pending"
+  },
+  "shihub.site": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/freelm",
+   "status": "pending"
+  },
   "siliconfloor.com": {
    "first": 1796568281,
    "last": 0,
    "source": "https://github.com/public-apis/public-apis",
+   "status": "pending"
+  },
+  "simosphereai.com": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/simosphereai",
    "status": "pending"
   },
   "slack.com": {
@@ -966,6 +1356,12 @@
    "first": 1796568281,
    "last": 0,
    "source": "https://answerline.dev",
+   "status": "pending"
+  },
+  "sonify.mattdeeds.com": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://news.ycombinator.com/item",
    "status": "pending"
   },
   "star-history.com": {
@@ -992,6 +1388,18 @@
    "source": "https://answerline.dev",
    "status": "pending"
   },
+  "tanstack.com": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/@tanstack/ai-llmgateway",
+   "status": "pending"
+  },
+  "tanvo.ai": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/@tanvoai/ai-provider",
+   "status": "pending"
+  },
   "teamorouter.com": {
    "first": 1796568281,
    "last": 0,
@@ -1002,6 +1410,12 @@
    "first": 1796568281,
    "last": 0,
    "source": "https://news.ycombinator.com/item",
+   "status": "pending"
+  },
+  "theaioperator.io": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://github.com/eugeniughelbur/obsidian-second-brain/releases/tag/v0.21.0",
    "status": "pending"
   },
   "theopenapps.com": {
@@ -1028,10 +1442,22 @@
    "source": "https://github.com/LiLittleCat/awesome-free-chatgpt",
    "status": "pending"
   },
+  "tokedex.artificialanalysis.ai": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/@tokedex/codecs",
+   "status": "pending"
+  },
   "tokenhubs.dev": {
    "first": 1796568281,
    "last": 0,
    "source": "https://dev.to/markee/i-built-a-free-calculator-to-estimate-llm-api-costs-before-i-get-the-bill-2ifd",
+   "status": "pending"
+  },
+  "tokenlab.sh": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/@tokenlabai/mcp-server",
    "status": "pending"
   },
   "tokenroute.app": {
@@ -1046,6 +1472,12 @@
    "source": "https://github.com/LiLittleCat/awesome-free-chatgpt",
    "status": "pending"
   },
+  "tonsofskills.com": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/@intentsolutionsio/openrouter-pack",
+   "status": "pending"
+  },
   "tooljet.com": {
    "first": 1796568281,
    "last": 0,
@@ -1058,10 +1490,22 @@
    "source": "https://github.com/public-apis/public-apis",
    "status": "pending"
   },
+  "umer-jahangier.github.io": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/@umer-jahangier/claude-nonstop",
+   "status": "pending"
+  },
   "upgradedpoints.com": {
    "first": 1796568281,
    "last": 0,
    "source": "https://answerline.dev",
+   "status": "pending"
+  },
+  "uplinkswitch.com": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/@uplinkswitch/ai-sdk-provider",
    "status": "pending"
   },
   "us.soundcore.com": {
@@ -1076,6 +1520,12 @@
    "source": "https://answerline.dev",
    "status": "pending"
   },
+  "vdmnexus.com": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/@vdm-nexus/ai-sdk-provider",
+   "status": "pending"
+  },
   "verisky.app": {
    "first": 1796568281,
    "last": 0,
@@ -1086,6 +1536,12 @@
    "first": 1796568281,
    "last": 0,
    "source": "https://news.ycombinator.com/item",
+   "status": "pending"
+  },
+  "wallabytoken.com": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/wallaby-ai-provider",
    "status": "pending"
   },
   "webclaw.io": {
@@ -1106,6 +1562,12 @@
    "source": "https://news.ycombinator.com/item",
    "status": "pending"
   },
+  "wiro.ai": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/@wiro-ai/wiro-llm",
+   "status": "pending"
+  },
   "woocommerce.com": {
    "first": 1796568281,
    "last": 0,
@@ -1122,6 +1584,12 @@
    "first": 1796568281,
    "last": 0,
    "source": "https://answerline.dev",
+   "status": "pending"
+  },
+  "www.allsweb.com": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/trouteai",
    "status": "pending"
   },
   "www.anker.com": {
@@ -1148,6 +1616,12 @@
    "source": "https://github.com/LiLittleCat/awesome-free-chatgpt",
    "status": "pending"
   },
+  "www.byrouter.my.id": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/byrouter-inject",
+   "status": "pending"
+  },
   "www.camelsandchocol": {
    "first": 1796568281,
    "last": 0,
@@ -1164,6 +1638,12 @@
    "first": 1796568281,
    "last": 0,
    "source": "https://github.com/LiLittleCat/awesome-free-chatgpt",
+   "status": "pending"
+  },
+  "www.clavue.com": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/clavue-v1",
    "status": "pending"
   },
   "www.cnn.com": {
@@ -1230,6 +1710,18 @@
    "first": 1796568281,
    "last": 0,
    "source": "https://dev.to/nocobase/7-open-source-and-self-hosted-ai-platforms-for-secure-business-ai-43kc",
+   "status": "pending"
+  },
+  "www.nautili.ai": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/@nautili/ai-sdk-provider",
+   "status": "pending"
+  },
+  "www.nautir.ai": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/@nautir/ai-sdk-provider",
    "status": "pending"
   },
   "www.nerdwallet.com": {
@@ -1392,6 +1884,12 @@
    "first": 1796568281,
    "last": 0,
    "source": "https://github.com/LiLittleCat/awesome-free-chatgpt",
+   "status": "pending"
+  },
+  "yon.younndai.com": {
+   "first": 1796569529,
+   "last": 0,
+   "source": "https://www.npmjs.com/package/@younndai/ai-relay",
    "status": "pending"
   },
   "zyq-chatgpt.github.io": {

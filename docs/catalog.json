@@ -1,19 +1,6 @@
 {
   "version": 1,
-  "updated_at": 1796568857,
-  "offers": [
-    {
-      "id": "7f3530f0f3c2cef36dd6a29a32c33cc9ba50b4d8fcf6e4b7bf579eb66421133c",
-      "product": "Claude Opus 5.5",
-      "benefit": "100 $ бесплатных кредитов",
-      "kind": "credits",
-      "conditions": "nrouter.ai. Бонус указан на сайте; дата запуска неизвестна. Активация и требования к карте не проверены.",
-      "url": "https://nrouter.ai/models/anthropic-claude-opus-5-5",
-      "domain": "nrouter.ai",
-      "stamp": 1796568857,
-      "expires": null,
-      "checked": 1796568857
-    }
-  ],
+  "updated_at": 1796569529,
+  "offers": [],
   "checked_sites": 48
 }
