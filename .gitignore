@@ -3,6 +3,8 @@
 !bot.py
 !cloud.py
 !frontier.py
+!discovery.py
+!providers.json
 !offers.py
 !test_radar.py
 !digest.json

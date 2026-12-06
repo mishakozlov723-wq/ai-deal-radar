@@ -3,6 +3,19 @@ from cloud import select, DAY
 from offers import direct_url, feed_card, partner_card, PARTNERS
 
 class RadarTests(unittest.TestCase):
+    def test_rotating_provider_search(self):
+        from discovery import provider_batch
+        names=list(map(str,range(327)))
+        self.assertEqual(set(names),{n for tick in range(28) for n in provider_batch(names,tick*900)})
+
+    def test_feed_publication_time_not_edited_time(self):
+        from discovery import parse_feed
+        from datetime import datetime, timezone
+        now=datetime(2026,12,6,tzinfo=timezone.utc).timestamp()
+        xml='<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Launch</title><link href="https://example.org/offer"/><published>2026-12-05T00:00:00Z</published><summary>Credits</summary></entry></feed>'
+        self.assertEqual(len(parse_feed(xml,now)),1)
+        self.assertFalse(parse_feed(xml.replace('published','updated'),now))
+        self.assertFalse(parse_feed(xml.replace('2026-12-05','2025-12-05'),now))
     def test_frontier_selection(self):
         from frontier import card, WINDOW
         def check(s, age=0):

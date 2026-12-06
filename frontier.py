@@ -80,7 +80,9 @@ def collect(now):
         names=sorted({name for f in search for name in result(f)})
         jobs=hn_jobs+[pool.submit(releases,n) for n in names]
         rows=[r for f in jobs for r in result(f)]
-    cards={}
+    from discovery import gather, crosscheck
+    rows.extend(gather(now))
+    cards={c['id']:c for c in crosscheck(rows,now)}
     for text,stamp,url,site in rows:
         c=card(text,stamp,now,url,site)
         if c: cards[c['id']]=c
