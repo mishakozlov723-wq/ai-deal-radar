@@ -6,6 +6,8 @@
 !discovery.py
 !expansion.py
 !watch.json
+!scout.py
+!scout.json
 !providers.json
 !offers.py
 !test_radar.py

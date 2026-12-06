@@ -42,6 +42,7 @@ jobs:
           git add -- docs/catalog.json
           if test -f providers.json; then git add -- providers.json; fi
           if test -f watch.json; then git add -- watch.json; fi
+          if test -f scout.json; then git add -- scout.json; fi
           if test -f digest.json; then git add -- digest.json; fi
           git diff --cached --quiet && exit 0
           git -c user.name=radar -c user.email=radar@users.noreply.github.com commit -m 'Record delivered offers'

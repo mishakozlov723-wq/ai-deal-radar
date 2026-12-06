@@ -99,7 +99,7 @@ def notify():
     if not cards:
         print('Digest skipped: no new offers or within 24 hours')
         return
-    lines = ['Новые ИИ-раздачи']
+    lines = ['Впервые в подборке: бесплатный доступ к ИИ']
     for c in cards:
         lines.append(c['product']+': '+c['benefit']+'.\n'+c['conditions'])
     keyboard = {'inline_keyboard':[[{'text':'Открыть каталог','web_app':{'url':SITE}}]]}

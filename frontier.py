@@ -87,6 +87,8 @@ def collect(now):
     from expansion import extra
     announcements, changes=extra(now,names)
     rows.extend(announcements)
+    from scout import scout
+    changes.extend(scout(now,rows))
     cards={c['id']:c for c in crosscheck(rows,now)}
     cards.update({c['id']:c for c in changes})
     for text,stamp,url,site in rows:
