@@ -8,7 +8,7 @@ from urllib.parse import urlencode, urlsplit
 from bot import clean, request
 
 WINDOW = 3 * 86400
-MODELS = re.compile(r'\b(?:(?:claude[ -])?(opus|astra)[ -]+(\d{1,2})[.\-](\d{1,2})|(?:gpt[ -])?(\d{1,2})[.\-](\d{1,2})[ -]+(astra|opus))\b', re.I)
+MODELS = re.compile(r'\b(?:(?:claude[ -])?(opus|astra)[ -]+(\d{1,2})[.\-](\d{1,2})(?![\d%])|gpt[ -](\d{1,2})[.\-](\d{1,2})[ -]+(astra|opus))\b', re.I)
 BENEFIT = re.compile(r'\$(\d+(?:\.\d{1,2})?)\s+(?:(?:in |of )?(?:free|trial|bonus|promo(?:tional)?)\s+(?:api )?credits?|in credits for free)|\b(\d+)\s*[- ]days?\s+(?:free(?: trial)?|trial at no cost)|\b([\d,]+(?:\.\d+)?\s*[kKmM]?)\s+free (tokens?|requests?|messages?)\b', re.I)
 LAUNCH = re.compile(r"\b(?:we(?:['’]re| are) (?:launching|offering|giving)|we(?:['’]ve| have)? (?:just )?(?:launched|started|introduced)|launch (?:promo|offer|bonus)|starting today|for the next \d+ days|limited.time (?:launch|offer|promotion))\b", re.I)
 BLOCK = re.compile(r'\b(?:not (?:eligible|included|available)|exclud\w*|except|expired|ended|paid.only|requires? (?:a )?(?:deposit|purchase)|giveaway contest|sweepstakes|not applicable|last year|last month)\b', re.I)

@@ -3,6 +3,12 @@ from cloud import select, DAY
 from offers import direct_url, feed_card, partner_card, PARTNERS
 
 class RadarTests(unittest.TestCase):
+    def test_free_plan_and_model_page(self):
+        from scout import plan_cards
+        pages={'https://example.org/pricing':'Free $0 / month $ 10 in credits every month Every model Starter $ 20', 'https://example.org/models/showcase':'Opus 5.5 vs GPT-6 Astra 98.4%'}
+        self.assertEqual([c['product'] for c in plan_cards(pages,'example.org',123)],['Claude Opus 5.5'])
+        pages['https://example.org/pricing']='Free $0 Starter $ 20 Every model $10 in credits'
+        self.assertFalse(plan_cards(pages,'example.org',123))
     def test_multilingual(self):
         from frontier import card
         def match(text):return card(text,100,100,'https://example.org/promo','example.org')
