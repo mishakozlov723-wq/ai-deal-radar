@@ -58,15 +58,16 @@ def extra(now,names):
     if token:
         projects=list(dict.fromkeys(['BerriAI/litellm','open-webui/open-webui','langgenius/dify','anomalyco/opencode']+list(names)))
         # One read-only GraphQL request, using the job token only at GitHub.
-        query='{'+ ' '.join('r%d:repository(owner:%s,name:%s){discussions(first:8,orderBy:{field:CREATED_AT,direction:DESC}){nodes{title bodyText url createdAt authorAssociation category{isAnnouncement}}}}'%(n,*map(json.dumps,repo.split('/'))) for n,repo in enumerate(projects[:28]))+'}'
+        query='{'+ ' '.join('r%d:repository(owner:%s,name:%s){discussions(first:8,orderBy:{field:CREATED_AT,direction:DESC}){nodes{title bodyText url createdAt authorAssociation category{slug}}}}'%(n,*map(json.dumps,repo.split('/'))) for n,repo in enumerate(projects[:28]))+'}'
         req=Request('https://api.github.com/graphql',data=json.dumps({'query':query}).encode(),headers={'Authorization':'Bearer '+token,'User-Agent':'ai-deal-radar','Content-Type':'application/json'})
         try:
             with urlopen(req,timeout=15) as r:data=json.load(r)
+            if data.get('errors'): counts['discussion_api_errors']=len(data['errors'])
             for repo in (data.get('data') or {}).values():
                 if not repo or not repo.get('discussions'):continue
                 counts['discussion_repos']+=1
                 for x in repo['discussions']['nodes']:
-                    if not (x['category']['isAnnouncement'] or x['authorAssociation'] in ('OWNER','MEMBER','COLLABORATOR')):continue
+                    if not ('announcement' in x['category']['slug'] or x['authorAssociation'] in ('OWNER','MEMBER','COLLABORATOR')):continue
                     stamp=dt.datetime.fromisoformat(x['createdAt'].replace('Z','+00:00')).timestamp()
                     if 0<=now-stamp<=WINDOW:rows.append((x['title']+'. '+x['bodyText'][:10000],stamp,x['url'],urlsplit(x['url']).path.split('/discussions')[0].strip('/')))
         except (ValueError,OSError):counts['discussion_failed']=1
