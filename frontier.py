@@ -15,6 +15,8 @@ BLOCK = re.compile(r'\b(?:not (?:eligible|included|available)|exclud\w*|except|e
 
 
 def card(text, stamp, now, url, site):
+    from expansion import language
+    text=language(text)
     text=text.translate(str.maketrans({'‑':'-','–':'-','‐':'-','’':"'"}))
     if not 0 <= now-stamp <= WINDOW or not LAUNCH.search(text) or BLOCK.search(text):
         return None
@@ -82,7 +84,11 @@ def collect(now):
         rows=[r for f in jobs for r in result(f)]
     from discovery import gather, crosscheck
     rows.extend(gather(now))
+    from expansion import extra
+    announcements, changes=extra(now,names)
+    rows.extend(announcements)
     cards={c['id']:c for c in crosscheck(rows,now)}
+    cards.update({c['id']:c for c in changes})
     for text,stamp,url,site in rows:
         c=card(text,stamp,now,url,site)
         if c: cards[c['id']]=c

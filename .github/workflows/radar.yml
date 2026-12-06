@@ -6,6 +6,7 @@ on:
 permissions:
   contents: write
   pages: write
+  discussions: read
   id-token: write
 concurrency:
   group: radar
@@ -22,6 +23,8 @@ jobs:
           ref: main
       - run: python3 -m unittest -v
       - run: python3 cloud.py collect
+        env:
+          DISCUSSIONS_TOKEN: ${{ github.token }}
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
         with:
           path: docs
@@ -38,6 +41,7 @@ jobs:
           test -f docs/catalog.json || exit 0
           git add -- docs/catalog.json
           if test -f providers.json; then git add -- providers.json; fi
+          if test -f watch.json; then git add -- watch.json; fi
           if test -f digest.json; then git add -- digest.json; fi
           git diff --cached --quiet && exit 0
           git -c user.name=radar -c user.email=radar@users.noreply.github.com commit -m 'Record delivered offers'

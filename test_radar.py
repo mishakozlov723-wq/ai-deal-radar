@@ -3,6 +3,12 @@ from cloud import select, DAY
 from offers import direct_url, feed_card, partner_card, PARTNERS
 
 class RadarTests(unittest.TestCase):
+    def test_multilingual(self):
+        from frontier import card
+        def match(text):return card(text,100,100,'https://example.org/promo','example.org')
+        self.assertTrue(match('Стартовая акция: Claude Opus 5.5 получает 5 долларов на баланс'))
+        self.assertTrue(match('今日起 Claude Opus 5.5 注册即送5美元额度'))
+        self.assertFalse(match('今日起 Claude Opus 5.5 不适用 注册即送5美元额度'))
     def test_rotating_provider_search(self):
         from discovery import provider_batch
         names=list(map(str,range(327)))

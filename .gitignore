@@ -4,6 +4,8 @@
 !cloud.py
 !frontier.py
 !discovery.py
+!expansion.py
+!watch.json
 !providers.json
 !offers.py
 !test_radar.py

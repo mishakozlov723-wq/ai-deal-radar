@@ -126,7 +126,9 @@ def gather(now):
         if latest:
             providers=latest; state.write_text(json.dumps(providers,sort_keys=True,indent=2)+'\n',encoding='utf8')
     except (OSError,ValueError):print('Provider directory unavailable; using saved watchlist')
-    batch=provider_batch(sorted(providers),now)
+    from expansion import load_state
+    additional=load_state()
+    batch=provider_batch(sorted(set(providers)|set(additional['litellm'])|set(additional['packages'])),now,24)
     def hn(term):
         p=urlencode(dict(query=term,tags='story',numericFilters='created_at_i>'+str(int(now)-259200),hitsPerPage=100))
         data=json.loads(fetch('https://hn.algolia.com/api/v1/search_by_date?'+p)); rows=[]
@@ -135,7 +137,7 @@ def gather(now):
             if key.isdigit(): rows.append((clean(h.get('title'))+'. '+clean(h.get('story_text')),h['created_at_i'],'https://news.ycombinator.com/item?id='+key,site or 'Hacker News'))
         return rows
     work=[('feed',lambda u=u:parse_feed(fetch(u),now)) for u in FEEDS]
-    work += [('search',lambda t=t:hn(t)) for t in dict.fromkeys(SEARCH+batch)]
+    work += [('search',lambda t=t:hn(t)) for t in dict.fromkeys(SEARCH+['赠送额度','限时免费','免费 API','бонус на баланс','стартовые кредиты']+batch)]
     results={}; successes={'feed':0,'search':0}
     with cf.ThreadPoolExecutor(8) as pool:
         pending={pool.submit(fn):kind for kind,fn in work}
