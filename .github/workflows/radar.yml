@@ -27,6 +27,10 @@ jobs:
         with:
           ref: main
       - run: python3 -m unittest -v
+      - run: python3 cloud.py reports
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          RADAR_CHAT_ID: ${{ secrets.RADAR_CHAT_ID }}
       - run: python3 cloud.py collect
         env:
           DISCUSSIONS_TOKEN: ${{ github.token }}
@@ -47,6 +51,7 @@ jobs:
         run: |
           test -f docs/catalog.json || exit 0
           git add -- docs/catalog.json
+          if test -f blocked.json; then git add -- blocked.json; fi
           if test -f providers.json; then git add -- providers.json; fi
           if test -f watch.json; then git add -- watch.json; fi
           if test -f scout.json; then git add -- scout.json; fi

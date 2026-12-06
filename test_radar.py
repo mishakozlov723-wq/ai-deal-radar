@@ -3,6 +3,12 @@ from cloud import select, DAY
 from offers import direct_url, feed_card, partner_card, PARTNERS
 
 class RadarTests(unittest.TestCase):
+    def test_owner_report(self):
+        from cloud import report_id
+        k='a'*64; msg={'chat':{'type':'private','id':9},'from':{'id':9},'text':'/start bad_'+k[:32]}
+        self.assertEqual(report_id(msg,'9',{k}),k)
+        self.assertIsNone(report_id(msg,'8',{k}))
+        self.assertIsNone(report_id(msg,'9',{k,k[:32]+'b'*32}))
     def test_payment_required(self):
         from eligibility import needs_payment,reported_paywall
         self.assertTrue(needs_payment('Bonus after your first $5 deposit'))

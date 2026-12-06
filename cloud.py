@@ -3,6 +3,7 @@ import json
 import os
 import sqlite3
 import sys
+import re
 import time
 from pathlib import Path
 
@@ -29,7 +30,8 @@ def collect():
     from frontier import collect as frontier_collect
     result = frontier_collect(now)
     from eligibility import reported_paywall, needs_payment
-    result=[c for c in result if not reported_paywall(c) and not needs_payment(c.get('conditions',''))]
+    blocked=read(ROOT/'blocked.json',[])
+    result=[c for c in result if c['id'] not in blocked and not reported_paywall(c) and not needs_payment(c.get('conditions',''))]
     sites=read(ROOT/'scout.json',{'sites':{}})['sites']
     checked=sum(s.get('last',0)>=now for s in sites.values())
     write(CAT,dict(version=1,updated_at=now,offers=result,checked_sites=checked))
@@ -96,6 +98,26 @@ def menu():
     print('Russian catalog menu verified')
 
 
+def report_id(message, owner, known):
+    chat=message.get('chat',{})
+    if chat.get('type')!='private' or str(chat.get('id'))!=owner or str(message.get('from',{}).get('id'))!=owner:return None
+    m=re.fullmatch(r'/start bad_([a-f0-9]{32})',message.get('text',''))
+    matches=[k for k in known if m and k.startswith(m[1])]
+    return matches[0] if len(matches)==1 else None
+
+
+def reports():
+    chat=os.environ['RADAR_CHAT_ID']; blocked=set(read(ROOT/'blocked.json',[])); known=set(read(STATE,{}).get('sent',{}))|{x['id'] for x in read(CAT,{'offers':[]})['offers']}|blocked
+    updates=telegram('getUpdates',limit=100,timeout=0)
+    for update in updates:
+        key=report_id(update.get('message',{}),chat,known)
+        if key and key not in blocked:
+            blocked.add(key);write(ROOT/'blocked.json',sorted(blocked))
+            telegram('sendMessage',chat_id=chat,text='Принято. Убираю эту акцию из каталога и рассылки. Другие предложения сервиса останутся.',disable_notification='true')
+    if updates:telegram('getUpdates',offset=updates[-1]['update_id']+1,timeout=0,limit=1)
+    print('Owner feedback checked')
+
+
 def notify():
     now = int(time.time())
     state = read(STATE,{'last':0,'sent':{}})
@@ -126,4 +148,4 @@ def status_message():
 
 
 if __name__=='__main__':
-    {'collect':collect,'menu':menu,'notify':notify,'status':status_message}[sys.argv[1]]()
+    {'collect':collect,'menu':menu,'notify':notify,'status':status_message,'reports':reports}[sys.argv[1]]()

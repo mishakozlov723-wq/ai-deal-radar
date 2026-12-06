@@ -76,6 +76,13 @@ def scout(now,rows):
         for k in links(text):add(k,url.split('?')[0][:300])
         if SIGNAL.search(text) and site and re.fullmatch(r'[a-z0-9.-]+\.[a-z]{2,}',site):
             for k in links('LLM https://'+site):add(k,url.split('?')[0][:300])
+    # Machine endpoints often return JSON or 401, not the site's human pricing page.
+    aliases_before=len(sites)
+    for name in list(sites):
+        if re.fullmatch(r'api\.[a-z0-9-]+\.[a-z]{2,}',name):
+            add(name[4:],'https://'+name)
+            add('www.'+name[4:],'https://'+name)
+    print('API website candidates added:',len(sites)-aliases_before)
     def verify(k):
         host=k.split('/')[0];base='https://'+k; seen=False; out=[]; pages={}; more=set()
         queue=[base+s for s in (('',) if host=='t.me' else ('/pricing','','/models'))]; visited=set()

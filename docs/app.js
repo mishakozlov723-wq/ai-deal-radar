@@ -30,6 +30,12 @@ function card(offer) {
   const link = node('a', `Условия на ${offer.domain.replace(/^www\./, '')} ↗`, 'action');
   link.href = offer.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
   article.append(link);
+  if (/^[0-9a-f]{64}$/.test(offer.id)) {
+    const report = node('a', 'Акция не работает', 'refresh');
+    report.href = 'https://t.me/ai_trial_radar_bot?start=bad_' + offer.id.slice(0, 32);
+    report.target = '_blank'; report.rel = 'noopener noreferrer';
+    report.title = 'Подтвердить в личном чате с ботом'; article.append(report);
+  }
   return article;
 }
 function status(text) {
