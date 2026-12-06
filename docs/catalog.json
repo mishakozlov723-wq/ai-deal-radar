@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "updated_at": 1796566487,
+  "offers": [
+    {
+      "id": "3f1db1f07b9f9688e866c7eee29dcd2188bf8e7c4ed9b0a62d17bb9af25502b2",
+      "product": "Deepgram",
+      "kind": "credits",
+      "benefit": "200 $ на распознавание речи, в том числе моделью Nova-3",
+      "conditions": "Бонус при регистрации. Карта не нужна, срок действия кредитов не ограничен.",
+      "url": "https://deepgram.com/pricing",
+      "domain": "deepgram.com",
+      "stamp": 1796566487,
+      "expires": null,
+      "source": "Условия сервиса",
+      "checked": 1796566487
+    },
+    {
+      "id": "ffa631d62cb46d12225cb0b18264e89f719d580d36762e29ad03abc132dccfcc",
+      "product": "Kiro Pro",
+      "kind": "trial",
+      "benefit": "Редактор с ИИ бесплатно до конца месяца и 500 пробных кредитов",
+      "conditions": "Только первый переход на Pro. Нужна карта. С 1-го числа следующего месяца — 20 $ в месяц. Кредиты действуют 12 месяцев.",
+      "url": "https://kiro.dev/pricing/",
+      "domain": "kiro.dev",
+      "stamp": 1796566487,
+      "expires": null,
+      "source": "Условия сервиса",
+      "checked": 1796566487
+    },
+    {
+      "id": "23e90c57a318a9cb02741b06b9f272e58fb8377831dacc159ff4bdfa2031e442",
+      "product": "Speechmatics",
+      "kind": "credits",
+      "benefit": "100 $ на распознавание речи при регистрации",
+      "conditions": "Бонус действует 12 месяцев. На бесплатном тарифе по исчерпании кредитов доступ приостанавливается. Требование к карте при регистрации не подтверждено.",
+      "url": "https://www.speechmatics.com/pricing",
+      "domain": "www.speechmatics.com",
+      "stamp": 1796566487,
+      "expires": null,
+      "source": "Условия сервиса",
+      "checked": 1796566487
+    }
+  ]
+}

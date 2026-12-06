@@ -2,6 +2,15 @@
 !.gitignore
 !bot.py
 !cloud.py
+!offers.py
+!test_radar.py
+!digest.json
+!docs/
+!docs/index.html
+!docs/app.js
+!docs/style.css
+!docs/catalog.json
+!docs/.nojekyll
 !sent.json
 !.github/
 !.github/workflows/
