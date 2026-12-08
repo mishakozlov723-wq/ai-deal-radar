@@ -52,8 +52,11 @@ def collect(now):
     from expansion import extra
     announcements, watched = extra(now, names, docs)
     rows.extend(announcements)
+    from hunt import gather as hunt
+    found_rows, found_sites = hunt(now, rows)
+    rows.extend(found_rows)
     from scout import scout
-    scouted = scout(now, rows)
+    scouted = scout(now, rows, found_sites)
 
     cards = {}
     for c in watched + scouted:
@@ -63,6 +66,6 @@ def collect(now):
         for c in find(text, url, site or '', now, stamp=stamp, source=url):
             cards[c['id']] = c
             dated += 1
-    print('Collected: dated_rows=%d dated_cards=%d watched=%d scouted=%d repos=%d' % (
+    print('Collected: rows=%d row_cards=%d watched=%d scouted=%d repos=%d' % (
         len(rows), dated, len(watched), len(scouted), len(names)))
     return list(cards.values())

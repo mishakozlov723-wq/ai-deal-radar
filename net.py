@@ -10,12 +10,21 @@ import ipaddress
 import json
 import re
 import socket
+import threading
+import time
 from html.parser import HTMLParser
 from urllib.error import HTTPError
 from urllib.parse import urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 UA = 'Mozilla/5.0 (compatible; AI-Deal-Radar/4.0; +https://github.com/mishakozlov723-wq/ai-deal-radar)'
+BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
+READER = 'https://r.jina.ai/'   # renders JS pages, returns markdown with links; free, no key
+READER_MAX = 30                 # per run; the free tier allows about 20 requests a minute
+READER_GAP = 3.2                # seconds between reader calls
+READER_STATS = {'n': 0, 'last': 0.0}
+_READER_LOCK = threading.Lock()
+MD_LINK = re.compile(r'\]\((https?://[^)\s]+)\)')
 HIDDEN = {'script', 'style', 'noscript', 'template', 'svg'}
 BLOCK_TAGS = {'p', 'div', 'li', 'ul', 'ol', 'tr', 'td', 'th', 'table', 'section', 'article', 'header',
               'footer', 'main', 'aside', 'nav', 'br', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'dt', 'dd', 'blockquote'}
@@ -161,6 +170,25 @@ def html_text(raw, base='', anchors=None):
     p.feed(raw)
     p.close()
     return p.text()
+
+
+def reader(url, anchors=None, timeout=30):
+    """Rendered text of a public HTTPS page through Jina Reader ('' when the run's budget is
+    used up). Markdown links go to `anchors`, like page() does with <a href>."""
+    if not _allowed(url, check_ip=False):
+        return ''
+    with _READER_LOCK:
+        if READER_STATS['n'] >= READER_MAX:
+            return ''
+        READER_STATS['n'] += 1
+        wait = READER_STATS['last'] + READER_GAP - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        READER_STATS['last'] = time.monotonic()
+    text = fetch(READER + url, 2_000_000, timeout, headers={'X-Retain-Images': 'none'}).decode('utf-8', 'replace')
+    if anchors is not None:
+        anchors.update(m[1] for m in MD_LINK.finditer(text))
+    return text
 
 
 def page(url, anchors=None, limit=2_000_000, timeout=8):
