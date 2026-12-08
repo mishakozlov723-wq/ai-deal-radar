@@ -1,0 +1,34 @@
+name: Groq check
+# Lists models and sends one tiny test prompt. Changes nothing.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/groq-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify Groq key
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          [ -n "$GROQ_API_KEY" ] && echo "GROQ_API_KEY: set (${#GROQ_API_KEY} chars)" || { echo "::error::GROQ_API_KEY is missing"; exit 1; }
+          models=$(curl -sS -H "Authorization: Bearer $GROQ_API_KEY" https://api.groq.com/openai/v1/models)
+          echo "$models" | jq -c '{error: .error.message, count: (.data | length?)}'
+          echo "$models" | jq -r '.data[]?.id' | sort | tr '\n' ' '; echo
+          model=""
+          for m in openai/gpt-oss-120b llama-3.3-70b-versatile openai/gpt-oss-20b llama-3.1-8b-instant; do
+            echo "$models" | jq -e --arg m "$m" '.data[]? | select(.id == $m)' >/dev/null && { model=$m; break; }
+          done
+          [ -n "$model" ] || model=$(echo "$models" | jq -r '.data[0].id // empty')
+          [ -n "$model" ] || { echo "::error::No models available for this key"; exit 1; }
+          echo "Test model: $model"
+          body=$(jq -n --arg m "$model" '{model: $m, max_tokens: 20, temperature: 0, messages: [{role: "user", content: "Reply with exactly: OK"}]}')
+          resp=$(curl -sS -H "Authorization: Bearer $GROQ_API_KEY" -H 'Content-Type: application/json' -d "$body" https://api.groq.com/openai/v1/chat/completions)
+          echo "$resp" | jq -c '{error: .error.message, reply: .choices[0].message.content, tokens: .usage.total_tokens}'
+          echo "$resp" | jq -e '.choices[0].message' >/dev/null || { echo "::error::Groq completion failed"; exit 1; }
+          echo "Groq key OK"
