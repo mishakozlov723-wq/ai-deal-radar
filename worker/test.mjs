@@ -1,6 +1,6 @@
 // Offline tests for the worker: node worker/test.mjs
 import assert from 'node:assert/strict';
-import worker, { webhookSecret, syncSecret, plural, dispatchRadar } from './index.js';
+import worker, { webhookSecret, syncSecret, plural, dispatchRadar, siteFrom } from './index.js';
 
 const TOKEN = '123456:TEST_TOKEN';
 const OWNER = '777';
@@ -33,6 +33,10 @@ globalThis.fetch = async (url, opts = {}) => {
   if (url.startsWith('https://api.github.com/')) {
     github.push({ url, opts });
     return new Response(githubStatus === 204 ? null : 'nope', { status: githubStatus });
+  }
+  if (url.startsWith('https://html.duckduckgo.com/')) {
+    assert.match(opts.headers['user-agent'], /Mozilla/);
+    return new Response('<div class="result results_links">ok</div>', { status: 200 });
   }
   if (url.startsWith('https://api.telegram.org/')) {
     calls.push({ method: url.split('/').pop(), body: JSON.parse(opts.body) });
@@ -168,6 +172,44 @@ assert.equal((await api('/api/state', { initData: await initData(OWNER, now - 30
 r = await api('/api/state', { initData: await initData(OWNER) });
 assert.deepEqual(Object.keys((await r.json()).prefs).sort(), ['notify', 'paid']);
 assert.equal((await worker.fetch(new Request('https://w.example/api/report', { method: 'OPTIONS' }), env)).status, 204);
+
+// /add: the owner sends a site, the radar gets it with the next sync
+assert.equal(siteFrom('https://www.Logicc.com/en/pricing?x=1'), 'logicc.com');
+assert.equal(siteFrom('help.example.co.uk'), 'help.example.co.uk');
+for (const bad of ['', 'localhost', 'http://', 'exa mple.com', '127.0.0.1', '-bad-.com', 'a.b', 'x'.repeat(90) + '.com']) {
+  assert.equal(siteFrom(bad), null, bad);
+}
+calls.length = 0;
+await update(msg('/add'));
+assert.match(last('sendMessage').body.text, /\/add example\.com/);
+await update(msg('/add not a site'));
+assert.match(last('sendMessage').body.text, /Не похоже/);
+await update(msg('/add ???'));
+assert.match(last('sendMessage').body.text, /Не похоже/);
+await update(msg('/add https://www.Example.org/pricing'));
+assert.match(last('sendMessage').body.text, /Добавил <b>example\.org<\/b>/);
+await update(msg('/add example.org'));
+assert.deepEqual(JSON.parse(kv.get('added')).map((x) => x.host), ['example.org']);
+assert.equal(JSON.parse(kv.get('added')).filter((x) => x.host === 'example.org').length, 1, 'no duplicates');
+await update(msg('/add other.example.org', '999'));
+assert.ok(!JSON.parse(kv.get('added')).some((x) => x.host === 'other.example.org'), 'strangers cannot add');
+s = await (await sync({}, await syncSecret(TOKEN))).json();
+assert.ok(s.added.includes('example.org'));
+
+// /api/fetch: allow-listed proxy for the radar
+const fetchApi = (body, auth) => worker.fetch(new Request('https://w.example/api/fetch', {
+  method: 'POST', body: JSON.stringify(body), headers: { authorization: 'Bearer ' + auth },
+}), env);
+assert.equal((await fetchApi({ url: 'https://html.duckduckgo.com/html/?q=x' }, 'nope')).status, 401);
+const key = await syncSecret(TOKEN);
+assert.equal((await fetchApi({ url: 'https://evil.example/' }, key)).status, 403);
+assert.equal((await fetchApi({ url: 'http://html.duckduckgo.com/' }, key)).status, 403);
+assert.equal((await fetchApi({ url: 'https://html.duckduckgo.com:8443/' }, key)).status, 403);
+assert.equal((await fetchApi({ url: 'not a url' }, key)).status, 400);
+r = await fetchApi({ url: 'https://html.duckduckgo.com/html/?q=opus' }, key);
+let fj = await r.json();
+assert.deepEqual([r.status, fj.ok, fj.status], [200, true, 200]);
+assert.match(fj.body, /results_links/);
 
 // cron: starts the radar workflow on GitHub
 let h = await (await worker.fetch(new Request('https://w.example/health'), env)).json();
