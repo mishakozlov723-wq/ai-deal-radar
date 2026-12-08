@@ -117,7 +117,7 @@ jobs:
           tg() { curl -sS -H 'Content-Type: application/json' -d "$2" "https://api.telegram.org/bot$TG_TOKEN/$1"; }
           tg setWebhook "$(jq -n --arg u "$URL/tg" --arg s "$secret" '{url: $u, secret_token: $s, allowed_updates: ["message","callback_query"], max_connections: 10}')" | jq -c '{setWebhook: .ok, description}'
           tg setChatMenuButton "$(jq -n --arg c "$OWNER" --arg s "$SITE" '{chat_id: $c, menu_button: {type: "web_app", text: "Каталог", web_app: {url: $s}}}')" | jq -c '{menuButton: .ok}'
-          tg setMyCommands '{"commands":[{"command":"start","description":"Главное меню"},{"command":"list","description":"Лучшие предложения"},{"command":"new","description":"Новые за три дня"},{"command":"settings","description":"Настройки"}]}' | jq -c '{commands: .ok}'
+          tg setMyCommands '{"commands":[{"command":"start","description":"Главное меню"},{"command":"list","description":"Лучшие предложения"},{"command":"new","description":"Новые за три дня"},{"command":"add","description":"Проверить сайт"},{"command":"settings","description":"Настройки"}]}' | jq -c '{commands: .ok}'
           info=$(tg getWebhookInfo '{}')
           echo "$info" | jq -c '{url: .result.url, pending: .result.pending_update_count, last_error: .result.last_error_message}'
           [ "$(echo "$info" | jq -r .result.url)" = "$URL/tg" ] || { echo "::error::webhook not set"; exit 1; }
@@ -130,6 +130,8 @@ jobs:
           [ "$code" = 401 ] && echo "webhook rejects unsigned requests: ok" || { echo "::error::expected 401, got $code"; exit 1; }
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Authorization: Bearer nope' -d '{}' "$URL/api/sync")
           [ "$code" = 401 ] && echo "sync rejects wrong key: ok" || { echo "::error::expected 401, got $code"; exit 1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Authorization: Bearer nope' -d '{"url":"https://t.me/s/x"}' "$URL/api/fetch")
+          [ "$code" = 401 ] && echo "fetch proxy rejects wrong key: ok" || { echo "::error::expected 401, got $code"; exit 1; }
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://mishakozlov723-wq.github.io' -d '{"initData":""}' "$URL/api/state")
           [ "$code" = 403 ] && echo "mini app API requires Telegram auth: ok" || { echo "::error::expected 403, got $code"; exit 1; }
           # A new deployment can take a few seconds to reach every edge.

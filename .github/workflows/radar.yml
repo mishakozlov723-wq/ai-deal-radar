@@ -40,6 +40,7 @@ jobs:
             watch.json
             providers.json
             rotation.json
+            hunt.json
             llm.json
             docs/catalog.json
           key: radar-state-${{ github.run_id }}
@@ -54,6 +55,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          # Only to sign requests to the bot's /api/fetch proxy for sources that block GitHub.
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: docs
@@ -86,6 +89,7 @@ jobs:
             watch.json
             providers.json
             rotation.json
+            hunt.json
             llm.json
             docs/catalog.json
           key: radar-state-${{ github.run_id }}
