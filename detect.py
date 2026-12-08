@@ -456,5 +456,5 @@ def describe(c):
         parts.append('Карта не нужна')
     if c.get('code'):
         parts.append('Промокод ' + c['code'])
-    parts.append('Активация бот не проверял')
+    parts.append('Активацию бот не проверял')
     return '. '.join(parts) + '.'
