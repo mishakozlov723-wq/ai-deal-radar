@@ -24,6 +24,9 @@ CAT = ROOT / 'docs' / 'catalog.json'
 STATE = ROOT / 'digest.json'
 BLOCKED = ROOT / 'blocked.json'
 OVERRIDES = ROOT / 'overrides.json'
+ADDED = ROOT / 'added.json'   # sites the owner sent with /add (from the bot, rewritten every sync)
+# Control sites: reported in every run summary, never seeded into any source list.
+PROBES = ('logicc.com',)
 SITE = 'https://mishakozlov723-wq.github.io/ai-deal-radar/'
 # The only place with the bot address: the mini app reads it from catalog.json ("api").
 WORKER = 'https://ai-deal-radar.qwertyqxdy.workers.dev'
@@ -126,17 +129,48 @@ def _log_safe(s):
     return ' '.join(str(s or '').split()).replace('::', ': :')
 
 
+def probe(host):
+    """Where a control site is in the pipeline: discovered? read? candidate? verdict? card?"""
+    s = read(ROOT / 'scout.json', {}).get('sites', {}).get(host)
+    if not s:
+        return {'stage': 'not discovered'}
+    out = {'stage': s.get('status'), 'source': s.get('source', '')[:120], 'evidence': s.get('evidence')}
+    hit = read(ROOT / 'llm.json', {}).get('site:' + host)
+    if isinstance(hit, dict):
+        v = hit.get('v') or {}
+        out['verdict'] = {k: v.get(k) for k in ('is_offer', 'models', 'kind', 'trial_days', 'confidence')}
+    out['cards'] = sum(1 for c in read(CAT, {}).get('offers', []) if c.get('site') == host)
+    return out
+
+
 def diagnostics():
-    """Why candidates were dropped: log lines plus a table in the run summary."""
+    """Why candidates were dropped, which sources answered, where the control sites are:
+    log lines plus tables in the run summary."""
     from detect import SAMPLES, STATS
+    hunt, scout = sys.modules.get('hunt'), sys.modules.get('scout')
+    sources = {k: dict(v) for k, v in sorted(hunt.STATUS.items())} if hunt else {}
+    checks = dict(scout.STATS) if scout else {}
+    probes = {h: probe(h) for h in PROBES}
     print('Detect:', json.dumps(dict(sorted(STATS.items())), ensure_ascii=False))
+    print('Sources:', _log_safe(json.dumps(sources, ensure_ascii=False)))
+    print('Site check:', json.dumps(checks, ensure_ascii=False))
+    for h, p in probes.items():
+        print('Probe %s: %s' % (h, _log_safe(json.dumps(p, ensure_ascii=False))))
     for s in SAMPLES:
         print('Near miss [%s] %s / %s / %s :: %s' % tuple(_log_safe(s[k]) for k in ('reason', 'model', 'kind', 'url', 'text')))
     path = os.environ.get('GITHUB_STEP_SUMMARY')
     if not path:
         return
     md = lambda s: _log_safe(s).replace('|', '\\|')
-    lines = ['### Detector', '', '| Counter | Value |', '|---|---|']
+    lines = ['### Control sites', '', '| Site | Where it is |', '|---|---|']
+    lines += [f'| {md(h)} | {md(json.dumps(p, ensure_ascii=False))} |' for h, p in probes.items()]
+    if sources:
+        lines += ['', '### Sources', '', '| Source | Result |', '|---|---|']
+        lines += [f'| {md(k)} | {md(json.dumps(v))} |' for k, v in sources.items()]
+    if checks:
+        lines += ['', '### Site check', '', '| Counter | Value |', '|---|---|']
+        lines += [f'| {md(k)} | {v} |' for k, v in sorted(checks.items())]
+    lines += ['', '### Detector', '', '| Counter | Value |', '|---|---|']
     lines += [f'| {md(k)} | {v} |' for k, v in sorted(STATS.items())]
     if SAMPLES:
         lines += ['', '### Near misses', '', '| Reason | Model | Kind | Text |', '|---|---|---|---|']
@@ -169,6 +203,7 @@ def sync():
         raise TelegramError('bot sync rejected')
     blocked = sorted({short(b) for b in data.get('blocked', [])})
     write(BLOCKED, blocked)
+    write(ADDED, clean_added(data.get('added', [])))
     state = read(STATE, {'last': 0, 'sent': {}})
     state['prefs'] = data.get('prefs', {})
     state.pop('tg_offset', None)  # the bot now uses a webhook
@@ -178,6 +213,16 @@ def sync():
         cat['offers'] = [c for c in cat.get('offers', []) if short(c['id']) not in set(blocked)]
         write(CAT, cat)
     print('Bot sync: hidden=%d notify=%s' % (len(blocked), state['prefs'].get('notify', True)))
+
+
+def clean_added(hosts):
+    """Hostnames from the bot's /add list; anything else is dropped."""
+    out = []
+    for h in hosts if isinstance(hosts, list) else []:
+        h = str(h).strip().lower().removeprefix('www.')
+        if re.fullmatch(r'(?=.{4,80}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+', h) and h not in out:
+            out.append(h)
+    return out[:100]
 
 
 # ---------------------------------------------------------------- telegram
@@ -231,6 +276,7 @@ def menu():
     telegram('setMyCommands', commands=[{'command': 'start', 'description': 'Главное меню'},
                                         {'command': 'list', 'description': 'Лучшие предложения'},
                                         {'command': 'new', 'description': 'Новые за три дня'},
+                                        {'command': 'add', 'description': 'Проверить сайт'},
                                         {'command': 'settings', 'description': 'Настройки'}])
     print('Menu button and commands set')
 
