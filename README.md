@@ -11,7 +11,7 @@
 **Сбор** — GitHub Actions (`.github/workflows/radar.yml`):
 
 1. `cloud.py sync` — забирает у бота скрытые акции и настройки.
-2. `cloud.py collect` — собирает источники, проверяет кандидатов через Groq (`llm.py`), пишет `docs/catalog.json`. В логе и в Summary запуска — статистика детектора: сколько упоминаний моделей нашлось и почему кандидаты отсеяны, плюс примеры «почти найденных» акций.
+2. `cloud.py collect` — собирает источники, проверяет кандидатов через Groq (`llm.py`), пишет `docs/catalog.json`. В Summary запуска: где сейчас контрольный сайт (`PROBES` в `cloud.py`, в источники он не подкладывается), что ответил каждый источник, итоги проверки сайтов и статистика детектора с примерами «почти найденных» акций.
 3. Публикует мини-апп из `docs/` на GitHub Pages (при сбое Pages — одна повторная попытка).
 4. `cloud.py menu` / `notify` — кнопка «Каталог» и тихое сообщение о новых бесплатных находках. Уведомление уходит только о карточках, которые подтвердила модель Groq; если она в этом запуске не успела (лимит, ошибка), карточка ждёт следующего запуска.
 
@@ -22,18 +22,20 @@
 | `frontier.py` | Конвейер сбора: релизы GitHub, ленты, поиск HN, страницы провайдеров, разведка сайтов |
 | `discovery.py` | RSS/Atom, поиск Hacker News, список провайдеров models.dev (ротация с сохранённым курсором) |
 | `expansion.py` | LiteLLM, PyPI, GitHub Discussions, наблюдение за pricing/models страницами |
-| `scout.py` | Поиск сайтов ИИ-сервисов и чтение их pricing/promo страниц |
-| `llm.py` | Вторая проверка находок моделью Groq, короткая заметка по условиям |
+| `hunt.py` | Поиск без ключей: DuckDuckGo/Bing/Mojeek (запросы на английском, русском, китайском), каталоги ИИ-сервисов, Reddit, публичные Telegram-каналы, linux.do, V2EX, «снежный ком» по альтернативам найденных сайтов. Заблокированные источники повторяются через воркер (`/api/fetch`) и Jina Reader |
+| `scout.py` | Чтение сайтов: тарифы, триал, списки моделей — в том числе на поддоменах (help., docs.); страницы на JavaScript через Jina Reader |
+| `sitecheck.py` | Проверка сайта целиком: факты со всех страниц («7 дней бесплатно» + «Claude 5.5 Opus в справке» + «все модели во всех тарифах») читает Groq и решает, есть ли бесплатный доступ |
+| `llm.py` | Вторая проверка находок моделью Groq, вердикты по сайтам, дневной бюджет токенов |
 | `cloud.py` | Каталог, синхронизация с ботом, рассылка, статистика; здесь же единственный адрес воркера (`WORKER`), мини-апп берёт его из `catalog.json` |
-| `worker/` | Telegram-бот, API мини-аппа и Cron Trigger (Cloudflare Workers) |
+| `worker/` | Telegram-бот (в том числе `/add сайт.com` — проверить сайт и поискать похожие), API мини-аппа, прокси для заблокированных источников и Cron Trigger (Cloudflare Workers) |
 | `overrides.json` | Ручные поправки по конкретным акциям (например, «нужно пополнение») |
 | `blocked.json` | Копия скрытых акций (источник — бот; воркер берёт её за основу, если KV пуст) |
 | `digest.json` | Что уже отправлено и настройки уведомлений |
 
-Состояние сканирования (`scout.json`, `watch.json`, `providers.json`, `rotation.json`, `llm.json`, `docs/catalog.json`) хранится в кэше Actions, не в git.
+Состояние сканирования (`scout.json`, `watch.json`, `providers.json`, `rotation.json`, `hunt.json`, `llm.json`, `docs/catalog.json`) хранится в кэше Actions, не в git.
 
 Целевые модели и минимальные версии задаются в `detect.py` → `TARGETS`.
 
 Секреты репозитория: `TELEGRAM_BOT_TOKEN`, `RADAR_CHAT_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `GROQ_API_KEY`, `GH_DISPATCH_TOKEN` (fine-grained токен с доступом к этому репозиторию и правом Actions: Read and write — нужен для cron; без него радар живёт только на расписании GitHub).
 
-Тесты: `python3 -m unittest -v` и `node worker/test.mjs`.
+Тесты: `python3 -m unittest -v` (`test_radar.py`, `test_sites.py`) и `node worker/test.mjs`.
