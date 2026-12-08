@@ -127,9 +127,21 @@ class SiteVerdicts(TempCache):
         self.llm.CACHE.unlink()
         cards, stats, deferred = judge_sites([c], NOW, key=None)
         self.assertEqual((cards, stats['deferred'], deferred), ([], 1, {'deskai.io'}))
-        self.fake([HTTPError('u', 429, 'limit', {}, io.BytesIO())])
+        limit = lambda: HTTPError('u', 429, 'limit', {}, io.BytesIO())
+        self.fake([limit(), limit()])
         cards, stats, deferred = judge_sites([c, dict(c, site='other.io')], NOW, key='k', sleep=lambda s: None)
         self.assertEqual((stats['failed'], stats['rate_limited'], deferred), (1, 1, {'deskai.io', 'other.io'}))
+        models = []
+        real = self.llm.ask_site
+        def ask(site, targets, context, key, model='m', strict=True):
+            models.append(model)
+            if model == self.llm.MODELS[0]:
+                raise limit()
+            return VERDICT
+        self.llm.ask_site = ask
+        cards, stats, deferred = judge_sites([c], NOW, key='k', sleep=lambda s: None)
+        self.assertEqual((models, stats['confirmed'], deferred), ([self.llm.MODELS[0], self.llm.MODELS[1]], 1, set()))
+        self.llm.ask_site = real
 
     def test_daily_token_budget(self):
         import llm
@@ -286,8 +298,8 @@ class Hunt(unittest.TestCase):
     def test_plan_rotates_and_snowballs(self):
         import hunt
         with tempfile.TemporaryDirectory() as d:
-            old = hunt.ROOT, hunt.ADDED
-            hunt.ROOT, hunt.ADDED = pathlib.Path(d), pathlib.Path(d) / 'added.json'
+            old = hunt.ROOT, hunt.ADDED, hunt.STATE
+            hunt.ROOT, hunt.ADDED, hunt.STATE = pathlib.Path(d), pathlib.Path(d) / 'added.json', pathlib.Path(d) / 'hunt.json'
             try:
                 (hunt.ROOT / 'scout.json').write_text(json.dumps({'offers': {'x': {'site': 'deskai.io'}}}))
                 hunt.ADDED.write_text(json.dumps(['mine.ai']))
@@ -304,7 +316,7 @@ class Hunt(unittest.TestCase):
                     seen.update(j[2] for j in hunt.plan(st))
                 self.assertEqual(seen, set(hunt.QUERIES))  # every query comes round
             finally:
-                hunt.ROOT, hunt.ADDED = old
+                hunt.ROOT, hunt.ADDED, hunt.STATE = old
 
 
 class Control(unittest.TestCase):
