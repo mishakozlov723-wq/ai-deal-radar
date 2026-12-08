@@ -26,6 +26,8 @@ PER_RUN = 25           # Groq free plan: ~30 requests/min, ~1000/day for gpt-oss
 PAUSE = 2.2            # seconds between requests
 REUSE = 7 * 86400      # re-ask about the same card after a week
 REJECT_CONFIDENCE = 0.6
+DAY_TOKENS = 150_000   # site checks stop here; Groq's free daily token limit is shared with card checks
+USAGE = {'tokens': 0}  # tokens used by this process (from the API's usage field)
 
 SYSTEM = """You review snippets found by a deal-tracking bot. Decide whether the text describes a FREE benefit \
 that a person can get now and use with the model named by the user: free credits, a free trial, free \
@@ -45,12 +47,50 @@ contests/giveaways, and offers that ended.
 - note_ru: one short neutral Russian sentence with the key condition (who gets it, how). No marketing, no emojis. Max 140 chars.
 - Judge only by the text. If unsure, lower the confidence."""
 
+SITE_SYSTEM = """You check one website for a deal-tracking bot. The user gives excerpts from several pages \
+of one site and the target models found on it. Decide whether a NEW user can use at least one target model \
+now without paying: a free plan, a free trial (also when a card is asked but not charged), free credits or \
+tokens, or a promo code.
+
+Return only a JSON object:
+{"is_offer": bool, "models": [target names, exact strings], "kind": "trial"|"free"|"credits"|"tokens"|"promo",
+ "trial_days": integer or null, "needs_payment": bool, "no_card": bool or null,
+ "benefit_ru": string, "note_ru": string, "confidence": number 0..1}
+
+Rules:
+- Put a model in "models" only if the excerpts show it is usable on the free plan or in the trial. Combine \
+facts from different pages: "the trial is the full Max plan" + "Opus is in the Max plan" means Opus is in the \
+trial; "all models in all plans" + a trial means every listed target model.
+- Leave out models reserved for paid plans that the free plan or trial does not include.
+- is_offer=false when no target model is usable for free, when the free part covers only other models, or for \
+demos on request, waitlists, contests and discounts on paid plans.
+- needs_payment=true when a payment, deposit or top-up is required before the benefit can be used.
+- no_card=true only if the text says no card is needed; false if a card is required; otherwise null.
+- benefit_ru: short Russian phrase, e.g. "Бесплатно 7 дней", "5 $ бесплатных кредитов". Max 60 chars.
+- note_ru: one short neutral Russian sentence with the key condition (plan, limits). No marketing. Max 140 chars.
+- Judge only by the excerpts. If unsure, lower the confidence."""
+
 
 def _read():
     try:
         return json.loads(CACHE.read_text(encoding='utf8')) if CACHE.exists() else {}
     except ValueError:
         return {}
+
+
+def _write(cache):
+    CACHE.write_text(json.dumps(cache, ensure_ascii=False, sort_keys=True) + '\n', encoding='utf8')
+
+
+def _budget(cache, now):
+    """Today's token count in the cache (key '_budget'); resets at 00:00 UTC."""
+    day = dt.datetime.fromtimestamp(now, dt.timezone.utc).strftime('%Y-%m-%d')
+    b = cache.get('_budget') if isinstance(cache.get('_budget'), dict) else {}
+    if b.get('day') != day:
+        b = {'day': day, 'tokens': 0}
+    b['at'] = int(now)
+    cache['_budget'] = b
+    return b
 
 
 def parse(content):
@@ -64,16 +104,27 @@ def parse(content):
     return v if isinstance(v, dict) and isinstance(v.get('is_offer'), bool) else None
 
 
-def ask(card, key, model=MODELS[0], strict=True):
-    user = (f"Model: {card['product']}\nSite: {card.get('domain')}\nURL: {card.get('url')}\n"
-            f"Detector guess: {card.get('benefit')}\n\nText:\n{card.get('context') or card.get('snippet') or ''}")
-    body = {'model': model, 'temperature': 0, 'max_tokens': 900,
-            'messages': [{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': user}]}
+def _chat(system, user, key, model=MODELS[0], strict=True, max_tokens=900):
+    body = {'model': model, 'temperature': 0, 'max_tokens': max_tokens,
+            'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': user}]}
     if strict:
         body.update(reasoning_effort='low', response_format={'type': 'json_object'})
     raw = fetch(URL, data=json.dumps(body).encode(), timeout=40,
                 headers={'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'})
-    return parse(json.loads(raw)['choices'][0]['message'].get('content'))
+    data = json.loads(raw)
+    USAGE['tokens'] += int((data.get('usage') or {}).get('total_tokens') or 0)
+    return parse(data['choices'][0]['message'].get('content'))
+
+
+def ask(card, key, model=MODELS[0], strict=True):
+    user = (f"Model: {card['product']}\nSite: {card.get('domain')}\nURL: {card.get('url')}\n"
+            f"Detector guess: {card.get('benefit')}\n\nText:\n{card.get('context') or card.get('snippet') or ''}")
+    return _chat(SYSTEM, user, key, model, strict)
+
+
+def ask_site(site, targets, context, key, model=MODELS[0], strict=True):
+    user = f"Site: {site}\nTarget models found on the site: {', '.join(targets)}\n\nExcerpts:\n{context}"
+    return _chat(SITE_SYSTEM, user, key, model, strict, max_tokens=1200)
 
 
 def apply(card, v):
@@ -108,8 +159,12 @@ def judge(cards, now, key=None, sleep=time.sleep):
     if not key:
         return cards
     cache = _read()
+    start = USAGE['tokens']
     out, asked, stop = [], 0, False
     for card in sorted(cards, key=lambda c: -c.get('score', 0)):
+        if card.get('site_judged'):  # already a verdict on the whole site (sitecheck.py)
+            out.append(card)
+            continue
         hit = cache.get(card['id'])
         if hit and now - hit.get('at', 0) < REUSE:
             v = hit.get('v')
@@ -138,7 +193,8 @@ def judge(cards, now, key=None, sleep=time.sleep):
         c = apply(card, v)
         if c:
             out.append(c if v is not None else dict(c, unverified=True))
-    cache = {k: x for k, x in cache.items() if now - x.get('at', 0) < 30 * 86400}
-    CACHE.write_text(json.dumps(cache, ensure_ascii=False, sort_keys=True) + '\n', encoding='utf8')
+    _budget(cache, now)['tokens'] += USAGE['tokens'] - start
+    cache = {k: x for k, x in cache.items() if isinstance(x, dict) and now - x.get('at', 0) < 30 * 86400}
+    _write(cache)
     print('LLM: asked=%d cached=%d kept=%d of %d%s' % (asked, len(cache), len(out), len(cards), ' (rate limited)' if stop else ''))
     return out
