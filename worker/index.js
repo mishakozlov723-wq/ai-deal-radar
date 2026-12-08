@@ -7,6 +7,11 @@ const ORIGIN = 'https://mishakozlov723-wq.github.io';
 const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 const KIND = { credits: 'Кредиты', trial: 'Триал', tokens: 'Токены', promo: 'Промокод', free: 'Бесплатно' };
 const DEFAULT_PREFS = { notify: true, paid: false };
+const MAX_ADDED = 100;
+// /api/fetch: sources that often block GitHub's runners; the radar retries them from here.
+export const FETCH_HOSTS = new Set(['html.duckduckgo.com', 'www.bing.com', 'www.mojeek.com', 'www.reddit.com', 'old.reddit.com',
+  'linux.do', 'www.v2ex.com', 't.me', 'theresanaiforthat.com', 'www.futurepedia.io']);
+const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 
 // ------------------------------------------------------------------ utils
 
@@ -83,6 +88,19 @@ async function block(env, id, hide) {
   const set = new Set((blocked ?? await seedList(env)).map(short));
   hide ? set.add(short(id)) : set.delete(short(id));
   return setBlocked(env, [...set]);
+}
+// /add: "https://www.Example.com/pricing" -> "example.com"; null for anything that is not a host.
+export function siteFrom(input) {
+  const s = String(input || '').trim().toLowerCase().replace(/^[a-z][a-z0-9+.-]*:\/\//, '')
+    .split(/[/?#]/)[0].replace(/:\d+$/, '').replace(/^www\./, '');
+  const label = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
+  return s.length <= 80 && new RegExp(`^${label}(?:\\.${label})*\\.[a-z]{2,18}$`).test(s) ? s : null;
+}
+async function addSite(env, host, now) {
+  const list = (await env.KV.get('added', 'json')) || [];
+  const next = [{ host, at: now }, ...list.filter((x) => x && x.host !== host)].slice(0, MAX_ADDED);
+  await env.KV.put('added', JSON.stringify(next));
+  return next;
 }
 async function setPrefs(env, patch) {
   const { prefs } = await getState(env);
@@ -230,6 +248,18 @@ export async function onMessage(env, m, now) {
     state.blocked = await block(env, bad[1], true);
     return send(env, chat.id, detail(cat, state, now, bad[1], 'h', 'Скрыто из каталога и уведомлений.'));
   }
+  if (cmd === '/add') {
+    const arg = text.split(/\s+/)[1];
+    const menu = kb([[btn('← Меню', 'h')]]);
+    if (!arg) return send(env, chat.id, { text: 'Пришлите адрес сайта: <code>/add example.com</code>\nРадар проверит его в ближайший запуск и поищет похожие сервисы.', keyboard: menu });
+    const host = siteFrom(arg);
+    if (!host) return send(env, chat.id, { text: 'Не похоже на адрес сайта. Пример: <code>/add example.com</code>', keyboard: menu });
+    await addSite(env, host, now);
+    return send(env, chat.id, {
+      text: `Добавил <b>${esc(host)}</b>.\nПроверю в ближайший запуск радара (до 30 минут) и поищу похожие сервисы. Если там есть бесплатный доступ к Opus 5.5+ или Astra 6.2+, пришлю.`,
+      keyboard: menu,
+    });
+  }
   if (cmd === '/list') return send(env, chat.id, listing(cat, state, now, 'b', 0));
   if (cmd === '/new') return send(env, chat.id, listing(cat, state, now, 'n', 0));
   if (cmd === '/settings') return send(env, chat.id, settings(state));
@@ -341,7 +371,25 @@ export default {
       const body = await req.json().catch(() => ({}));
       const state = await getState(env);
       if (state.blocked === null) state.blocked = await setBlocked(env, Array.isArray(body.seed) ? body.seed : []);
-      return json({ ok: true, blocked: state.blocked, prefs: state.prefs });
+      const added = ((await env.KV.get('added', 'json')) || []).map((x) => x && x.host).filter(Boolean);
+      return json({ ok: true, blocked: state.blocked, prefs: state.prefs, added });
+    }
+
+    if (url.pathname === '/api/fetch' && req.method === 'POST') {
+      const auth = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+      if (!same(auth, await syncSecret(env.TELEGRAM_BOT_TOKEN))) return json({ ok: false }, 401);
+      const body = await req.json().catch(() => ({}));
+      let target;
+      try { target = new URL(body.url); } catch { return json({ ok: false, error: 'url' }, 400); }
+      if (target.protocol !== 'https:' || target.port || target.username || target.password || !FETCH_HOSTS.has(target.hostname)) {
+        return json({ ok: false, error: 'host' }, 403);
+      }
+      try {
+        const r = await fetch(target.toString(), { headers: { 'user-agent': BROWSER_UA, accept: 'text/html,application/json;q=0.9,*/*;q=0.8', 'accept-language': 'en;q=1, ru;q=0.8, zh;q=0.6' } });
+        return json({ ok: true, status: r.status, body: (await r.text()).slice(0, 3_000_000) });
+      } catch {
+        return json({ ok: false, error: 'fetch' }, 502);
+      }
     }
 
     if (url.pathname.startsWith('/api/')) {
