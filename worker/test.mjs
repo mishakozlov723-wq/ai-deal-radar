@@ -1,6 +1,6 @@
 // Offline tests for the worker: node worker/test.mjs
 import assert from 'node:assert/strict';
-import worker, { webhookSecret, syncSecret, plural } from './index.js';
+import worker, { webhookSecret, syncSecret, plural, dispatchRadar } from './index.js';
 
 const TOKEN = '123456:TEST_TOKEN';
 const OWNER = '777';
@@ -17,14 +17,23 @@ const CATALOG = {
 };
 
 const kv = new Map();
+let SEED = [];
 const env = {
   TELEGRAM_BOT_TOKEN: TOKEN, OWNER_ID: OWNER, CATALOG_URL: 'https://pages.example/catalog.json', APP_URL: 'https://pages.example/',
+  SEED_URL: 'https://raw.example/blocked.json',
   KV: { async get(k, t) { const v = kv.get(k); return v === undefined ? null : t === 'json' ? JSON.parse(v) : v; }, async put(k, v) { kv.set(k, v); } },
 };
 const calls = [];
+const github = [];
+let githubStatus = 204;
 globalThis.fetch = async (url, opts = {}) => {
   url = String(url);
   if (url.startsWith(env.CATALOG_URL)) return new Response(JSON.stringify(CATALOG));
+  if (url === env.SEED_URL) return new Response(JSON.stringify(SEED));
+  if (url.startsWith('https://api.github.com/')) {
+    github.push({ url, opts });
+    return new Response(githubStatus === 204 ? null : 'nope', { status: githubStatus });
+  }
   if (url.startsWith('https://api.telegram.org/')) {
     calls.push({ method: url.split('/').pop(), body: JSON.parse(opts.body) });
     return new Response(JSON.stringify({ ok: true, result: {} }));
@@ -114,6 +123,16 @@ await update(cb('h', '999'));
 assert.equal(last('answerCallbackQuery').body.show_alert, true);
 assert.equal(last('editMessageText'), undefined);
 
+// empty KV (first start or a stale edge read): hiding keeps the hidden list from git
+kv.delete('blocked');
+SEED = ['9'.repeat(16), 'not-an-id'];
+await update(cb(`x:${'a'.repeat(16)}:b0`));
+assert.deepEqual(JSON.parse(kv.get('blocked')), ['9'.repeat(16), 'a'.repeat(16)], 'seed from git is kept');
+kv.delete('blocked');
+SEED = [];
+await update(cb(`x:${'a'.repeat(16)}:b0`));
+assert.deepEqual(JSON.parse(kv.get('blocked')), ['a'.repeat(16)]);
+
 // sync for the GitHub job
 kv.delete('blocked');
 const sync = (body, auth) => worker.fetch(new Request('https://w.example/api/sync', {
@@ -149,6 +168,29 @@ assert.equal((await api('/api/state', { initData: await initData(OWNER, now - 30
 r = await api('/api/state', { initData: await initData(OWNER) });
 assert.deepEqual(Object.keys((await r.json()).prefs).sort(), ['notify', 'paid']);
 assert.equal((await worker.fetch(new Request('https://w.example/api/report', { method: 'OPTIONS' }), env)).status, 204);
+
+// cron: starts the radar workflow on GitHub
+let h = await (await worker.fetch(new Request('https://w.example/health'), env)).json();
+assert.deepEqual([h.ok, h.cron], [true, false]);
+assert.deepEqual(await dispatchRadar(env, now), { ok: false, skipped: true });
+assert.equal(github.length, 0);
+const cronEnv = { ...env, GH_DISPATCH_TOKEN: 'ghp_test', GH_REPO: 'owner/repo' };
+const waits = [];
+await worker.scheduled({ scheduledTime: now * 1000 }, cronEnv, { waitUntil: (p) => waits.push(p) });
+await Promise.all(waits);
+assert.equal(github.length, 1);
+assert.equal(github[0].url, 'https://api.github.com/repos/owner/repo/actions/workflows/radar.yml/dispatches');
+assert.equal(github[0].opts.method, 'POST');
+assert.equal(github[0].opts.headers.authorization, 'Bearer ghp_test');
+assert.ok(github[0].opts.headers['user-agent'], 'GitHub API requires a User-Agent');
+assert.deepEqual(JSON.parse(github[0].opts.body), { ref: 'main' });
+h = await (await worker.fetch(new Request('https://w.example/health'), cronEnv)).json();
+assert.deepEqual([h.cron, h.dispatch.ok, h.dispatch.status, h.dispatch.at], [true, true, 204, now]);
+assert.ok(!JSON.stringify(h).includes('ghp_test'), 'token never leaves the worker');
+githubStatus = 403;
+assert.deepEqual(await dispatchRadar(cronEnv, now), { ok: false, status: 403, at: now });
+assert.equal(JSON.parse(kv.get('dispatch')).status, 403);
+githubStatus = 204;
 
 assert.equal(plural(1, 'а', 'б', 'в'), '1 а');
 assert.equal(plural(3, 'а', 'б', 'в'), '3 б');

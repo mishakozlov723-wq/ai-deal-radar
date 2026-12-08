@@ -25,6 +25,7 @@ STATE = ROOT / 'digest.json'
 BLOCKED = ROOT / 'blocked.json'
 OVERRIDES = ROOT / 'overrides.json'
 SITE = 'https://mishakozlov723-wq.github.io/ai-deal-radar/'
+# The only place with the bot address: the mini app reads it from catalog.json ("api").
 WORKER = 'https://ai-deal-radar.qwertyqxdy.workers.dev'
 DAY = 86400
 KEEP_SENT = 30 * DAY
@@ -100,6 +101,8 @@ def collect():
         cards = judge(cards, now)
     except Exception as e:  # the LLM is an improvement, never a reason to lose the catalog
         warn(f'LLM step skipped: {type(e).__name__}')
+        if os.environ.get('GROQ_API_KEY'):
+            cards = [dict(c, unverified=True) for c in cards]
     rules = read(OVERRIDES, [])
     previous = {c['id']: c for c in read(CAT, {}).get('offers', [])}
     offers = []
@@ -112,13 +115,39 @@ def collect():
     offers.sort(key=lambda c: (not c['free'], -c['score'], -(c.get('stamp') or c['found'])))
     sites = read(ROOT / 'scout.json', {}).get('sites', {})
     stats = dict(checked_sites=sum(s.get('last', 0) >= now - 3600 for s in sites.values()), known_sites=len(sites))
-    write(CAT, dict(version=2, updated_at=now, offers=offers, **stats))
-    print('Catalog offers:', len(offers), 'free:', sum(c['free'] for c in offers))
+    write(CAT, dict(version=2, updated_at=now, api=WORKER, offers=offers, **stats))
+    print('Catalog offers:', len(offers), 'free:', sum(c['free'] for c in offers),
+          'unverified:', sum(bool(c.get('unverified')) for c in offers))
+    diagnostics()
+
+
+def _log_safe(s):
+    # Web text goes to the Actions log: never let it form a workflow command (::...::).
+    return ' '.join(str(s or '').split()).replace('::', ': :')
+
+
+def diagnostics():
+    """Why candidates were dropped: log lines plus a table in the run summary."""
+    from detect import SAMPLES, STATS
+    print('Detect:', json.dumps(dict(sorted(STATS.items())), ensure_ascii=False))
+    for s in SAMPLES:
+        print('Near miss [%s] %s / %s / %s :: %s' % tuple(_log_safe(s[k]) for k in ('reason', 'model', 'kind', 'url', 'text')))
+    path = os.environ.get('GITHUB_STEP_SUMMARY')
+    if not path:
+        return
+    md = lambda s: _log_safe(s).replace('|', '\\|')
+    lines = ['### Detector', '', '| Counter | Value |', '|---|---|']
+    lines += [f'| {md(k)} | {v} |' for k, v in sorted(STATS.items())]
+    if SAMPLES:
+        lines += ['', '### Near misses', '', '| Reason | Model | Kind | Text |', '|---|---|---|---|']
+        lines += [f"| {md(s['reason'])} | {md(s['model'])} | {md(s['kind'])} | [{md(s['text'])[:200]}]({md(s['url'])}) |" for s in SAMPLES]
+    with open(path, 'a', encoding='utf8') as f:
+        f.write('\n'.join(lines) + '\n')
 
 
 def ensure_catalog():
     if not CAT.exists():
-        write(CAT, dict(version=2, updated_at=0, offers=[], checked_sites=0, known_sites=0))
+        write(CAT, dict(version=2, updated_at=0, api=WORKER, offers=[], checked_sites=0, known_sites=0))
 
 
 # ---------------------------------------------------------------- bot sync
@@ -207,9 +236,11 @@ def menu():
 
 
 def select(cards, state, now):
+    # Unverified cards wait: once the LLM confirms them in a later run they are sent.
     sent = state.get('sent', {})
     fresh = [c for c in cards if c['id'] not in sent and (not c.get('expires') or c['expires'] > now)
-             and not c.get('needs_payment', False) and c.get('score', DIGEST_MIN_SCORE) >= DIGEST_MIN_SCORE]
+             and not c.get('needs_payment', False) and not c.get('unverified')
+             and c.get('score', DIGEST_MIN_SCORE) >= DIGEST_MIN_SCORE]
     return fresh[:DIGEST_MAX]
 
 

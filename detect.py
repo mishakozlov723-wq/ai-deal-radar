@@ -11,6 +11,8 @@ never a fake "announced today" date (the old code prefixed 'Launch offer:' to ev
 import datetime as dt
 import hashlib
 import re
+import threading
+from collections import Counter
 from urllib.parse import urlsplit
 
 WINDOW = 3 * 86400   # dated announcements older than this are ignored
@@ -82,6 +84,26 @@ EXPIRY = re.compile(
     r'(?i)\b(?:until|till|through|thru|ends?(?: on)?|expires?(?: on)?|valid (?:until|through|till)|by|before|до)\s+'
     r'(?:(\d{4})-(\d{2})-(\d{2})|([a-zа-яё]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?'
     r'|(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([a-zа-яё]{3,9})\.?(?:,?\s+(\d{4}))?|(\d{1,2})\.(\d{1,2})\.(\d{4}))')
+
+# Why candidates were dropped. Printed after every run, so the rules can be tuned on real data.
+STATS = Counter()
+SAMPLES = []      # near misses: a target model with a benefit nearby, rejected by a rule
+MAX_SAMPLES = 15
+_LOCK = threading.Lock()  # find() runs in thread pools
+
+
+def _note(key, sample=None):
+    with _LOCK:
+        STATS[key] += 1
+        if sample and len(SAMPLES) < MAX_SAMPLES:
+            SAMPLES.append(sample)
+
+
+def reset_stats():
+    with _LOCK:
+        STATS.clear()
+        SAMPLES.clear()
+
 
 _TRANS = str.maketrans({'‑': '-', '–': '-', '—': '-', '‐': '-', '’': "'", '‘': "'", '\u00a0': ' ', '＄': '$', '\u202f': ' '})
 
@@ -243,16 +265,20 @@ def _make(t, m_span, b_span, kind, b, name, fam, url, site, now, stamp, source, 
 def find(text, url, site, now, stamp=None, source=None):
     """Cards for target models in one text. stamp = publication time for dated sources."""
     if stamp is not None and not 0 <= now - stamp <= WINDOW:
+        _note('text_outside_window')
         return []
     t = normalize(text)
     out = {}
     for m in MODEL.finditer(t):
         mod = model_of(m)
         if not mod:
+            _note('model_not_target')
             continue
+        _note('model_target')
         fam, name = mod
         lo, hi = max(0, m.start() - RADIUS), min(len(t), m.end() + RADIUS)
         best = None
+        miss = None  # closest rejected benefit: (dist, reason, kind, span)
         for kind, rx in BENEFITS:
             for b in rx.finditer(t, lo, hi):
                 if b.start() >= m.end():
@@ -264,23 +290,38 @@ def find(text, url, site, now, stamp=None, source=None):
                 if dist > RADIUS or gap.count('\n') > 4:
                     continue
                 if OTHER.search(gap) or SCOPE_SEP.search(gap) or MODEL.search(gap):
+                    why = 'other_model_between'
+                elif BLOCK.search(gap) or BLOCK.search(t[max(0, b.start() - 70):b.end() + 70]) or BLOCK.search(t[max(0, m.start() - 40):m.end() + 40]):
+                    why = 'restriction_nearby'
+                elif kind == 'promo' and not _code(b):
+                    why = 'promo_without_code'
+                else:
+                    sa, sz = sentence(t, b.start())
+                    same = sa <= m.start() < sz or sa < m.end() <= sz
+                    # the benefit belongs to another sentence/model
+                    why = 'other_sentence' if not same and (kind == 'free' or OTHER.search(t[sa:sz])) else None
+                if why:
+                    if miss is None or dist < miss[0]:
+                        miss = (dist, why, kind, b.span())
                     continue
-                if BLOCK.search(gap) or BLOCK.search(t[max(0, b.start() - 70):b.end() + 70]) or BLOCK.search(t[max(0, m.start() - 40):m.end() + 40]):
-                    continue
-                if kind == 'promo' and not _code(b):
-                    continue
-                sa, sz = sentence(t, b.start())
-                same = sa <= m.start() < sz or sa < m.end() <= sz
-                if not same and (kind == 'free' or OTHER.search(t[sa:sz])):
-                    continue  # the benefit belongs to another sentence/model
                 rank = (PRIORITY[kind], dist)
                 if best is None or rank < best[0]:
                     best = (rank, kind, b)
-        if best:
-            _, kind, b = best
-            c = _make(t, m.span(), b.span(), kind, b, name, fam, url, site, now, stamp, source)
-            if c:
-                out[c['id']] = c
+        if not best:
+            if miss:
+                _, why, kind, span = miss
+                _note('near_miss:' + why, dict(reason=why, model=name, kind=kind, url=url,
+                                               text=_snippet(t, min(m.start(), span[0]), max(m.end(), span[1]))[:300]))
+            else:
+                _note('no_benefit_nearby')
+            continue
+        _, kind, b = best
+        c = _make(t, m.span(), b.span(), kind, b, name, fam, url, site, now, stamp, source)
+        if c:
+            out[c['id']] = c
+            _note('card')
+        else:
+            _note('dropped_expired_or_no_code')
     return list(out.values())
 
 

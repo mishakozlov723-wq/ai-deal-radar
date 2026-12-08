@@ -56,6 +56,48 @@ class Detection(unittest.TestCase):
         pages['https://example.org/pricing'] = 'Free $0 Starter $ 20 Every model $10 in credits'
         self.assertFalse(find_site(pages, 'example.org', NOW))
 
+    def test_diagnostics(self):
+        import detect
+        detect.reset_stats()
+        self.assertFalse(find('Opus 5.5 excluded from $5 in free credits'))
+        self.assertFalse(find('Opus 5.4 gets $5 in free credits'))
+        self.assertFalse(find('Claude Opus 5.5 is great.'))
+        self.assertTrue(find('$5 in free credits for Claude Opus 5.5'))
+        self.assertFalse(find('$5 in free credits for Claude Opus 5.5', stamp=NOW - 10 * DAY))
+        s = detect.STATS
+        self.assertEqual(s['near_miss:restriction_nearby'], 1)
+        self.assertEqual(s['model_not_target'], 1)
+        self.assertEqual(s['no_benefit_nearby'], 1)
+        self.assertEqual(s['card'], 1)
+        self.assertEqual(s['text_outside_window'], 1)
+        self.assertEqual(detect.SAMPLES[0]['reason'], 'restriction_nearby')
+        self.assertIn('Opus 5.5', detect.SAMPLES[0]['text'])
+
+    def test_diagnostics_output_is_log_safe(self):
+        import cloud, detect, io, contextlib, os, tempfile
+        detect.reset_stats()
+        find('::warning::fake Opus 5.5 excluded from $5 in free credits | x')
+        with tempfile.NamedTemporaryFile('r', suffix='.md', delete=False) as f:
+            path = f.name
+        old = os.environ.get('GITHUB_STEP_SUMMARY')
+        os.environ['GITHUB_STEP_SUMMARY'] = path
+        try:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                cloud.diagnostics()
+            with open(path, encoding='utf8') as f:
+                md = f.read()
+        finally:
+            os.unlink(path)
+            if old is None:
+                os.environ.pop('GITHUB_STEP_SUMMARY')
+            else:
+                os.environ['GITHUB_STEP_SUMMARY'] = old
+        self.assertNotIn('::warning::', out.getvalue())
+        self.assertIn('Near miss [restriction_nearby]', out.getvalue())
+        self.assertIn('### Near misses', md)
+        self.assertIn('\\|', md)
+
     def test_overrides(self):
         from cloud import present
         rules = [{'domain': 'nrouter.ai', 'benefit_re': r'\b100\b', 'needs_payment': True, 'note': 'x'}]
@@ -77,7 +119,24 @@ class Sources(unittest.TestCase):
     def test_rotating_provider_search(self):
         from discovery import provider_batch
         names = list(map(str, range(327)))
-        self.assertEqual(set(names), {n for tick in range(28) for n in provider_batch(names, tick * 900)})
+        seen, cursor = set(), 0
+        for _ in range(28):  # any spacing between runs: the cursor is stored, not derived from the clock
+            batch, cursor = provider_batch(names, cursor)
+            self.assertEqual(len(batch), 12)
+            seen.update(batch)
+        self.assertEqual(set(names), seen)
+        self.assertEqual(provider_batch([], 5), ([], 0))
+        self.assertEqual(provider_batch(names, 10 ** 6)[0][0], names[10 ** 6 % 327])
+
+    def test_rotation_state(self):
+        import discovery, tempfile, pathlib
+        with tempfile.TemporaryDirectory() as d:
+            p = pathlib.Path(d) / 'rotation.json'
+            self.assertEqual(discovery._rotation(p), {})
+            discovery._rotation(p, {'providers': 24})
+            self.assertEqual(discovery._rotation(p)['providers'], 24)
+            p.write_text('garbage')
+            self.assertEqual(discovery._rotation(p), {})
 
     def test_feed_publication_time_not_edited_time(self):
         from discovery import parse_feed
@@ -130,6 +189,7 @@ class Bot(unittest.TestCase):
         self.assertFalse(select([dict(id='e', expires=now, score=60)], {}, now))
         self.assertFalse(select([dict(id='p', expires=None, score=60, needs_payment=True)], {}, now))
         self.assertFalse(select([dict(id='w', expires=None, score=20)], {}, now))
+        self.assertFalse(select([dict(id='u', expires=None, score=60, unverified=True)], {}, now))
 
     def test_sent_history_pruned_but_live_kept(self):
         from cloud import prune_sent, KEEP_SENT
@@ -186,8 +246,38 @@ class LLM(unittest.TestCase):
             self.llm.judge(cards, NOW + 60, key='k', sleep=lambda s: None)
             self.assertEqual(len(calls), 2)  # second run answered from cache
             self.assertEqual(self.llm.judge(cards, NOW, key=None), cards)  # no key: untouched
+            self.assertFalse(any(c.get('unverified') for c in kept))
         finally:
             self.llm.ask = real
+
+    def test_unchecked_cards_are_marked(self):
+        from urllib.error import HTTPError
+        def limited(card, key, model='m', strict=True):
+            raise HTTPError('u', 429, 'rate limited', {}, None)
+        def broken(card, key, model='m', strict=True):
+            raise OSError('down')
+        self.llm.ask, real = limited, self.llm.ask
+        try:
+            cards = find('$5 in free credits for Claude Opus 5.5') + find('$7 in free credits for Claude Opus 6')
+            kept = self.llm.judge(cards, NOW, key='k', sleep=lambda s: None)
+            self.assertEqual(len(kept), 2)
+            self.assertTrue(all(c['unverified'] for c in kept))
+            self.llm.ask = broken
+            kept = self.llm.judge(cards, NOW, key='k', sleep=lambda s: None)
+            self.assertTrue(all(c['unverified'] for c in kept))
+        finally:
+            self.llm.ask = real
+
+    def test_catalog_carries_bot_address(self):
+        import cloud, tempfile, pathlib
+        old = cloud.CAT
+        with tempfile.TemporaryDirectory() as d:
+            cloud.CAT = pathlib.Path(d) / 'docs' / 'catalog.json'
+            try:
+                cloud.ensure_catalog()
+                self.assertEqual(cloud.read(cloud.CAT, {})['api'], cloud.WORKER)
+            finally:
+                cloud.CAT = old
 
 
 if __name__ == '__main__':

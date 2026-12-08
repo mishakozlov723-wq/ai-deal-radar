@@ -1,5 +1,7 @@
 name: Radar
 on:
+  # Main trigger: the bot's Cloudflare Cron Trigger starts this workflow every 30 minutes
+  # (worker/index.js -> dispatchRadar). GitHub's own schedule skips many runs, so it is only a backup.
   workflow_dispatch:
     inputs:
       send_status:
@@ -7,7 +9,7 @@ on:
         type: boolean
         default: false
   schedule:
-    - cron: '7,22,37,52 * * * *'
+    - cron: '41 */3 * * *'
   # Code changes go live right away (pushes made by this workflow itself do not trigger it).
   push:
     branches: [main]
@@ -37,6 +39,7 @@ jobs:
             scout.json
             watch.json
             providers.json
+            rotation.json
             llm.json
             docs/catalog.json
           key: radar-state-${{ github.run_id }}
@@ -51,10 +54,21 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: docs
-      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
+      # Right after the upload the Pages API sometimes reports "0 artifacts"; one retry fixes it.
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        continue-on-error: true
+      - if: steps.deploy.outcome == 'failure'
+        run: |
+          echo "::warning::Pages deploy failed, retrying in 30s"
+          sleep 30
+      - id: deploy_retry
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      # The bot reads the catalog from Pages, so notify only after a successful deploy.
       - run: |
           python3 cloud.py menu
           python3 cloud.py notify
@@ -71,6 +85,7 @@ jobs:
             scout.json
             watch.json
             providers.json
+            rotation.json
             llm.json
             docs/catalog.json
           key: radar-state-${{ github.run_id }}

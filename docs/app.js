@@ -1,12 +1,12 @@
 'use strict';
 const BOT = 'ai_trial_radar_bot';
-const API = 'https://ai-deal-radar.qwertyqxdy.workers.dev';
 const KINDS = { credits: 'Кредиты', trial: 'Триалы', tokens: 'Токены', promo: 'Промокоды', free: 'Бесплатно' };
 const KIND_ONE = { credits: 'Кредиты', trial: 'Триал', tokens: 'Токены', promo: 'Промокод', free: 'Бесплатно' };
 const tg = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData ? window.Telegram.WebApp : null;
 const fmtDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
 const $ = (id) => document.getElementById(id);
-const state = { offers: [], hidden: new Set(), model: 'all', kind: 'all', paid: false, data: null };
+// api: bot address, published by the radar in catalog.json (single source: cloud.py WORKER)
+const state = { offers: [], hidden: new Set(), model: 'all', kind: 'all', paid: false, data: null, api: '' };
 const short = (id) => String(id || '').slice(0, 16);
 
 function node(tag, text, className) {
@@ -55,7 +55,8 @@ function toast(text, action) {
 
 async function api(path, body) {
   if (!tg) throw new Error('outside telegram');
-  const r = await fetch(API + path, { method: 'POST', headers: { 'content-type': 'application/json' },
+  if (!state.api) throw new Error('no api address');
+  const r = await fetch(state.api + path, { method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ initData: tg.initData, ...body }) });
   if (!r.ok) throw new Error(String(r.status));
   return r.json();
@@ -176,13 +177,12 @@ async function load() {
   const btn = $('refresh'); btn.disabled = true; btn.classList.add('spin');
   $('offers').setAttribute('aria-busy', 'true');
   try {
-    const [res, remote] = await Promise.all([
-      fetch('./catalog.json?t=' + Date.now(), { cache: 'no-store' }),
-      api('/api/state').catch(() => null),
-    ]);
+    const res = await fetch('./catalog.json?t=' + Date.now(), { cache: 'no-store' });
     if (!res.ok) throw new Error();
     const data = await res.json();
     if (![1, 2].includes(data.version) || !Array.isArray(data.offers)) throw new Error();
+    if (typeof data.api === 'string' && /^https:\/\/[a-z0-9.-]+$/.test(data.api)) state.api = data.api;
+    const remote = await api('/api/state').catch(() => null);
     state.data = data;
     state.offers = data.offers.filter(safe);
     if (remote && remote.ok) {

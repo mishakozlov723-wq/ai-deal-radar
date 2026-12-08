@@ -1,5 +1,6 @@
 name: Bot worker
-# Tests and deploys worker/index.js to Cloudflare, then points the Telegram webhook at it.
+# Tests and deploys worker/index.js to Cloudflare, sets its Cron Trigger (starts the radar
+# every 30 minutes), then points the Telegram webhook at it.
 on:
   push:
     branches: [main]
@@ -16,10 +17,13 @@ jobs:
     timeout-minutes: 10
     env:
       NAME: ai-deal-radar
+      CRON: '*/30 * * * *'
       CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       OWNER: ${{ secrets.RADAR_CHAT_ID }}
+      GH_DISPATCH: ${{ secrets.GH_DISPATCH_TOKEN }}
+      REPO: ${{ github.repository }}
       SITE: https://mishakozlov723-wq.github.io/ai-deal-radar/
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
@@ -28,6 +32,22 @@ jobs:
       - name: Check secrets
         run: |
           for v in CF_TOKEN CF_ACCOUNT TG_TOKEN OWNER; do [ -n "${!v}" ] || { echo "::error::secret for $v is missing"; exit 1; }; done
+      - name: GitHub token for the cron
+        id: gh
+        run: |
+          if [ -z "$GH_DISPATCH" ]; then
+            echo "::warning::GH_DISPATCH_TOKEN is not set: the radar runs only on GitHub's own (unreliable) schedule"
+            echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          code=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_DISPATCH" \
+            -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$REPO/actions/workflows/radar.yml")
+          if [ "$code" = 200 ]; then
+            echo "GH_DISPATCH_TOKEN can see the Radar workflow: ok"
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::GH_DISPATCH_TOKEN cannot read $REPO workflows (HTTP $code). It needs access to this repository with Actions: Read and write."
+            exit 1
+          fi
       - name: KV namespace
         id: kv
         run: |
@@ -44,16 +64,21 @@ jobs:
       - name: Upload worker
         env:
           KV_ID: ${{ steps.kv.outputs.id }}
+          GH_OK: ${{ steps.gh.outputs.ok }}
         run: |
           umask 077
           jq -n '{main_module: "index.js", compatibility_date: "2024-11-01",
-            bindings: [
+            bindings: ([
               {type: "kv_namespace", name: "KV", namespace_id: env.KV_ID},
               {type: "secret_text", name: "TELEGRAM_BOT_TOKEN", text: env.TG_TOKEN},
               {type: "plain_text", name: "OWNER_ID", text: env.OWNER},
               {type: "plain_text", name: "CATALOG_URL", text: (env.SITE + "catalog.json")},
-              {type: "plain_text", name: "APP_URL", text: env.SITE}
-            ]}' > "$RUNNER_TEMP/meta.json"
+              {type: "plain_text", name: "APP_URL", text: env.SITE},
+              {type: "plain_text", name: "SEED_URL", text: ("https://raw.githubusercontent.com/" + env.REPO + "/main/blocked.json")}
+            ] + (if env.GH_OK == "true" then [
+              {type: "secret_text", name: "GH_DISPATCH_TOKEN", text: env.GH_DISPATCH},
+              {type: "plain_text", name: "GH_REPO", text: env.REPO}
+            ] else [] end))}' > "$RUNNER_TEMP/meta.json"
           r=$(curl -sS -X PUT -H "Authorization: Bearer $CF_TOKEN" \
             "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/$NAME" \
             -F "metadata=<$RUNNER_TEMP/meta.json;type=application/json" \
@@ -64,6 +89,15 @@ jobs:
           curl -sS -X POST -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' \
             -d '{"enabled":true,"previews_enabled":false}' \
             "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/$NAME/subdomain" | jq -c '{workers_dev: .success, errors: [.errors[]? | .message]}'
+      - name: Cron Trigger
+        env:
+          GH_OK: ${{ steps.gh.outputs.ok }}
+        run: |
+          if [ "$GH_OK" = true ]; then body=$(jq -nc --arg c "$CRON" '[{cron: $c}]'); else body='[]'; fi
+          r=$(curl -sS -X PUT -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' -d "$body" \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/$NAME/schedules")
+          echo "$r" | jq -c '{success, schedules: [.result.schedules[]?.cron], errors: [.errors[]? | .message]}'
+          [ "$(echo "$r" | jq -r .success)" = true ] || { echo "::error::could not set the Cron Trigger"; exit 1; }
       - name: Wait until live
         id: url
         run: |
@@ -90,6 +124,7 @@ jobs:
       - name: Smoke test
         env:
           URL: ${{ steps.url.outputs.url }}
+          GH_OK: ${{ steps.gh.outputs.ok }}
         run: |
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -d '{}' "$URL/tg")
           [ "$code" = 401 ] && echo "webhook rejects unsigned requests: ok" || { echo "::error::expected 401, got $code"; exit 1; }
@@ -97,3 +132,11 @@ jobs:
           [ "$code" = 401 ] && echo "sync rejects wrong key: ok" || { echo "::error::expected 401, got $code"; exit 1; }
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://mishakozlov723-wq.github.io' -d '{"initData":""}' "$URL/api/state")
           [ "$code" = 403 ] && echo "mini app API requires Telegram auth: ok" || { echo "::error::expected 403, got $code"; exit 1; }
+          # A new deployment can take a few seconds to reach every edge.
+          for i in $(seq 1 10); do
+            health=$(curl -fsS "$URL/health" || echo '{}')
+            [ "$(echo "$health" | jq -r .cron)" = "$GH_OK" ] && break
+            sleep 3
+          done
+          echo "health: $health"
+          [ "$(echo "$health" | jq -r .cron)" = "$GH_OK" ] && echo "cron binding matches: ok" || { echo "::error::cron binding mismatch"; exit 1; }

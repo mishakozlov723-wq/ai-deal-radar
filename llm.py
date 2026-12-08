@@ -4,7 +4,9 @@ The regex detector finds candidates; the model confirms that the text really off
 a free benefit usable with the target model, extracts the payment condition and
 writes a short neutral Russian note. Verdicts are cached per card id, so each
 candidate costs one request. Without GROQ_API_KEY, or on any API error, cards are
-kept exactly as the detector produced them.
+kept exactly as the detector produced them. With a key, a card the model could not
+check in this run (rate limit, budget, API error) gets unverified=True: it stays in the
+catalog, but notifications wait until the model has confirmed it.
 """
 import datetime as dt
 import json
@@ -112,7 +114,7 @@ def judge(cards, now, key=None, sleep=time.sleep):
         if hit and now - hit.get('at', 0) < REUSE:
             v = hit.get('v')
         elif stop or asked >= PER_RUN:
-            out.append(card)
+            out.append(dict(card, unverified=True))
             continue
         else:
             v = None
@@ -135,7 +137,7 @@ def judge(cards, now, key=None, sleep=time.sleep):
                 cache[card['id']] = {'at': int(now), 'v': v}
         c = apply(card, v)
         if c:
-            out.append(c)
+            out.append(c if v is not None else dict(c, unverified=True))
     cache = {k: x for k, x in cache.items() if now - x.get('at', 0) < 30 * 86400}
     CACHE.write_text(json.dumps(cache, ensure_ascii=False, sort_keys=True) + '\n', encoding='utf8')
     print('LLM: asked=%d cached=%d kept=%d of %d%s' % (asked, len(cache), len(out), len(cards), ' (rate limited)' if stop else ''))

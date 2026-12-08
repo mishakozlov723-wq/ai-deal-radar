@@ -6,30 +6,34 @@
 
 **Бот** — Cloudflare Worker (`worker/index.js`): мгновенно отвечает на команды и кнопки, хранит скрытые акции и настройки в KV, отдаёт мини-аппу API. Выкладывается `.github/workflows/worker.yml` при каждом изменении `worker/`.
 
-**Сбор** — GitHub Actions (`.github/workflows/radar.yml`) по расписанию и при изменении кода:
+**Запуск по расписанию** — Cron Trigger воркера каждые 30 минут запускает workflow радара через GitHub API (`dispatchRadar`). Собственное расписание GitHub ненадёжно (пропускает запуски), поэтому в `radar.yml` оно осталось только запасным — раз в 3 часа. Последний запуск cron и его HTTP-статус видны в `/health` воркера.
+
+**Сбор** — GitHub Actions (`.github/workflows/radar.yml`):
 
 1. `cloud.py sync` — забирает у бота скрытые акции и настройки.
-2. `cloud.py collect` — собирает источники, проверяет кандидатов через Groq (`llm.py`), пишет `docs/catalog.json`.
-3. Публикует мини-апп из `docs/` на GitHub Pages.
-4. `cloud.py menu` / `notify` — кнопка «Каталог» и тихое сообщение о новых бесплатных находках.
+2. `cloud.py collect` — собирает источники, проверяет кандидатов через Groq (`llm.py`), пишет `docs/catalog.json`. В логе и в Summary запуска — статистика детектора: сколько упоминаний моделей нашлось и почему кандидаты отсеяны, плюс примеры «почти найденных» акций.
+3. Публикует мини-апп из `docs/` на GitHub Pages (при сбое Pages — одна повторная попытка).
+4. `cloud.py menu` / `notify` — кнопка «Каталог» и тихое сообщение о новых бесплатных находках. Уведомление уходит только о карточках, которые подтвердила модель Groq; если она в этом запуске не успела (лимит, ошибка), карточка ждёт следующего запуска.
 
 | Файл | Что делает |
 |---|---|
-| `detect.py` | Распознавание акций: модель + конкретная выгода + нет ограничений рядом |
+| `detect.py` | Распознавание акций: модель + конкретная выгода + нет ограничений рядом; счётчики причин отсева |
 | `net.py` | Загрузка страниц (только публичные HTTPS, безопасные редиректы), извлечение текста |
-| `frontier.py` | Конвейер сбора: HN, релизы GitHub, ленты, страницы провайдеров, разведка сайтов |
-| `discovery.py` | RSS/Atom, поиск Hacker News, список провайдеров models.dev |
+| `frontier.py` | Конвейер сбора: релизы GitHub, ленты, поиск HN, страницы провайдеров, разведка сайтов |
+| `discovery.py` | RSS/Atom, поиск Hacker News, список провайдеров models.dev (ротация с сохранённым курсором) |
 | `expansion.py` | LiteLLM, PyPI, GitHub Discussions, наблюдение за pricing/models страницами |
 | `scout.py` | Поиск сайтов ИИ-сервисов и чтение их pricing/promo страниц |
 | `llm.py` | Вторая проверка находок моделью Groq, короткая заметка по условиям |
-| `cloud.py` | Каталог, синхронизация с ботом, рассылка |
-| `worker/` | Telegram-бот и API мини-аппа (Cloudflare Workers) |
+| `cloud.py` | Каталог, синхронизация с ботом, рассылка, статистика; здесь же единственный адрес воркера (`WORKER`), мини-апп берёт его из `catalog.json` |
+| `worker/` | Telegram-бот, API мини-аппа и Cron Trigger (Cloudflare Workers) |
 | `overrides.json` | Ручные поправки по конкретным акциям (например, «нужно пополнение») |
-| `blocked.json` | Копия скрытых акций (источник — бот) |
+| `blocked.json` | Копия скрытых акций (источник — бот; воркер берёт её за основу, если KV пуст) |
 | `digest.json` | Что уже отправлено и настройки уведомлений |
+
+Состояние сканирования (`scout.json`, `watch.json`, `providers.json`, `rotation.json`, `llm.json`, `docs/catalog.json`) хранится в кэше Actions, не в git.
 
 Целевые модели и минимальные версии задаются в `detect.py` → `TARGETS`.
 
-Секреты репозитория: `TELEGRAM_BOT_TOKEN`, `RADAR_CHAT_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `GROQ_API_KEY`.
+Секреты репозитория: `TELEGRAM_BOT_TOKEN`, `RADAR_CHAT_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `GROQ_API_KEY`, `GH_DISPATCH_TOKEN` (fine-grained токен с доступом к этому репозиторию и правом Actions: Read and write — нужен для cron; без него радар живёт только на расписании GitHub).
 
 Тесты: `python3 -m unittest -v` и `node worker/test.mjs`.

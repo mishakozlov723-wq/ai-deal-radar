@@ -1,5 +1,6 @@
 // AI Deal Radar — Telegram bot + mini app API on Cloudflare Workers.
-// Bindings: KV (namespace), TELEGRAM_BOT_TOKEN (secret), OWNER_ID, CATALOG_URL, APP_URL.
+// Bindings: KV (namespace), TELEGRAM_BOT_TOKEN (secret), OWNER_ID, CATALOG_URL, APP_URL,
+// SEED_URL (blocked.json in git), and for the Cron Trigger: GH_DISPATCH_TOKEN (secret), GH_REPO.
 
 const PAGE = 5;
 const ORIGIN = 'https://mishakozlov723-wq.github.io';
@@ -64,9 +65,22 @@ async function setBlocked(env, list) {
   await env.KV.put('blocked', JSON.stringify(uniq));
   return uniq;
 }
+// KV is empty before the first sync and can briefly look empty on another edge right after a
+// write. Starting from [] then silently drops every hidden offer, so start from the copy the
+// radar keeps in git instead.
+export async function seedList(env) {
+  if (!env.SEED_URL) return [];
+  try {
+    const r = await fetch(env.SEED_URL, { cf: { cacheTtl: 60 } });
+    const list = r.ok ? await r.json() : [];
+    return Array.isArray(list) ? list.filter((x) => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
 async function block(env, id, hide) {
   const { blocked } = await getState(env);
-  const set = new Set((blocked || []).map(short));
+  const set = new Set((blocked ?? await seedList(env)).map(short));
   hide ? set.add(short(id)) : set.delete(short(id));
   return setBlocked(env, [...set]);
 }
@@ -271,13 +285,41 @@ export async function initDataUser(initData, token, now) {
   try { return JSON.parse(p.get('user') || 'null'); } catch { return null; }
 }
 
+// ------------------------------------------------------------------ cron: start the radar
+
+// GitHub skips many scheduled runs, so the Cron Trigger starts the radar workflow itself.
+export async function dispatchRadar(env, now) {
+  if (!env.GH_DISPATCH_TOKEN || !env.GH_REPO) return { ok: false, skipped: true };
+  let status = 0;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${env.GH_REPO}/actions/workflows/radar.yml/dispatches`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${env.GH_DISPATCH_TOKEN}`, accept: 'application/vnd.github+json',
+        'x-github-api-version': '2022-11-28', 'user-agent': 'ai-deal-radar-worker', 'content-type': 'application/json',
+      },
+      body: JSON.stringify({ ref: 'main' }),
+    });
+    status = r.status;
+    if (status !== 204 && status !== 200) console.log('radar dispatch failed', status, (await r.text()).slice(0, 300));
+  } catch (e) {
+    console.log('radar dispatch error', e && e.message);
+  }
+  const result = { ok: status === 204 || status === 200, status, at: now };
+  await env.KV.put('dispatch', JSON.stringify(result));
+  return result;
+}
+
 // ------------------------------------------------------------------ router
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     const now = Math.floor(Date.now() / 1000);
-    if (url.pathname === '/health') return json({ ok: true });
+    if (url.pathname === '/health') {
+      const last = await env.KV.get('dispatch', 'json').catch(() => null);
+      return json({ ok: true, cron: Boolean(env.GH_DISPATCH_TOKEN && env.GH_REPO), dispatch: last || null });
+    }
 
     if (url.pathname === '/tg' && req.method === 'POST') {
       if (!same(req.headers.get('x-telegram-bot-api-secret-token') || '', await webhookSecret(env.TELEGRAM_BOT_TOKEN))) {
@@ -319,5 +361,9 @@ export default {
       return json({ ok: false }, 404, cors);
     }
     return new Response('AI Deal Radar', { status: 200 });
+  },
+
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(dispatchRadar(env, Math.floor((event.scheduledTime || Date.now()) / 1000)));
   },
 };

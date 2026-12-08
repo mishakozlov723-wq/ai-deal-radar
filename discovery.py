@@ -20,7 +20,7 @@ FEEDS = [
     *['https://habr.com/ru/rss/hubs/' + t + '/articles/?fl=ru' for t in ('artificial_intelligence', 'api', 'startups', 'machine_learning')],
 ]
 # Search terms are about the target models; generic terms only pull noise.
-SEARCH = ['Opus 5.5', 'Opus credits', 'Opus free', 'Opus trial', 'Astra 6.2', 'Astra free', 'Astra credits',
+SEARCH = ['Opus', 'Astra', 'Opus 5.5', 'Opus credits', 'Opus free', 'Opus trial', 'Astra 6.2', 'Astra free', 'Astra credits',
           'free credits Claude', 'free credits GPT', 'API credits', 'free inference', 'LLM gateway', 'OpenAI compatible',
           'бесплатные токены', 'бонус на баланс', 'стартовые кредиты', '赠送额度', '限时免费']
 
@@ -59,11 +59,28 @@ def parse_feed(raw, now):
     return rows
 
 
-def provider_batch(names, now, width=12):
+def provider_batch(names, cursor, width=12):
+    """Next `width` providers after the saved cursor -> (batch, next cursor).
+    A stored cursor covers every provider whatever the gap between runs
+    (the old clock-based rotation assumed a run exactly every 15 minutes)."""
     if not names:
-        return []
-    start = ((int(now) // 900) * width) % len(names)
-    return [names[(start + i) % len(names)] for i in range(min(width, len(names)))]
+        return [], 0
+    start = int(cursor) % len(names)
+    batch = [names[(start + i) % len(names)] for i in range(min(width, len(names)))]
+    return batch, (start + len(batch)) % len(names)
+
+
+def _rotation(path, update=None):
+    try:
+        st = json.loads(path.read_text(encoding='utf8'))
+        st = st if isinstance(st, dict) else {}
+    except (OSError, ValueError):
+        st = {}
+    if update is None:
+        return st
+    st.update(update)
+    path.write_text(json.dumps(st, sort_keys=True) + '\n', encoding='utf8')
+    return st
 
 
 def hn_rows(term, now, tags='story'):
@@ -106,7 +123,10 @@ def gather(now):
     from expansion import load_state
     extra = load_state()
     names = sorted(set(providers) | set(extra.get('litellm', [])) | set(extra.get('packages', {})))
-    batch = provider_batch(names, now, 12)
+    rotation = ROOT / 'rotation.json'
+    cursor = _rotation(rotation).get('providers', 0)
+    batch, cursor = provider_batch(names, cursor if isinstance(cursor, int) else 0, 12)
+    _rotation(rotation, {'providers': cursor})
     work = [('feed', lambda u=u: parse_feed(fetch(u), now)) for u in FEEDS]
     work += [('search', lambda t=t: hn_rows(t, now)) for t in dict.fromkeys(SEARCH)]
     work += [('search', lambda t=t: hn_rows(t + ' credits', now)) for t in batch]

@@ -19,16 +19,7 @@ def api(base, **params):
 
 
 def collect(now):
-    def hn(term):
-        data = api('https://hn.algolia.com/api/v1/search_by_date', query=term, tags='(story,show_hn)',
-                   numericFilters='created_at_i>' + str(now - WINDOW), hitsPerPage=100)
-        out = []
-        for h in data['hits']:
-            if str(h.get('objectID', '')).isdigit():
-                out.append((clean(h.get('title')) + '.\n' + clean(h.get('story_text')), h['created_at_i'],
-                            'https://news.ycombinator.com/item?id=' + str(h['objectID']), 'news.ycombinator.com'))
-        return out
-
+    # Hacker News is searched in discovery.gather (one place, one set of terms).
     def repos(term):
         since = dt.datetime.fromtimestamp(now - WINDOW, dt.timezone.utc).date().isoformat()
         data = api('https://api.github.com/search/repositories', q=f'{term} in:description,readme pushed:>={since} fork:false',
@@ -51,10 +42,9 @@ def collect(now):
             return []
 
     with futures.ThreadPoolExecutor(5) as pool:
-        hn_jobs = [pool.submit(hn, k) for k in ('Opus', 'Astra')]
         search = [pool.submit(repos, k) for k in ('"Opus" "credits"', '"Astra" "trial"', '"Opus 5.5" free')]
         names = sorted({n for f in search for n in result(f)})
-        rows = [r for f in hn_jobs + [pool.submit(releases, n) for n in names] for r in result(f)]
+        rows = [r for f in [pool.submit(releases, n) for n in names] for r in result(f)]
 
     from discovery import gather
     more, docs = gather(now)
