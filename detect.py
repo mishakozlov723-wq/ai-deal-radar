@@ -377,6 +377,73 @@ def find_site(pages, site, now):
     return list(cards.values())
 
 
+# ---------------------------------------------------------------- site-level evidence
+# Platforms (chat workspaces, gateways) state the trial on one page and list the models on
+# another, often on a help subdomain ("Try the full Max plan free for 7 days" on /pricing,
+# "Claude 5.5 Opus" in the help center). The window rules above cannot join those facts;
+# these helpers gather them for one LLM verdict per site (sitecheck.py).
+WEAK_MODEL = re.compile(r'(?i)\bclaude[\s_-]+opus\b(?![\s_-]*\d)|\bgpt[\s_-]+astra\b')
+FREE_HINT = re.compile(
+    r'(?i)\bfree[\s-]+trial\b|\btry\b[^.\n]{0,24}?\bfree\b|\bstart(?:ed)?\s+(?:for\s+)?free\b'
+    r'|\bfree\s+(?:plan|tier|forever|access|credits?|tokens?|usage)\b|\bno\s+credit\s+card\b'
+    r'|\b\d{1,3}[\s-]*(?:day|week|month)s?\s+(?:free|trial)\b|\bkostenlos\w*|\bgratis\b'
+    r'|бесплатн\w*|пробн\w+|免费|试用|\$\s?0\b')
+PLAN_HINT = re.compile(
+    r'(?i)\b(?:max|pro|plus|premium|ultra|business|team|enterprise|starter)[\s-]*(?:plan|tarif|tier|subscription|abo)\b'
+    r'|\breserved for\b|\bvorbehalten\b|\bincluded in\b|\bin (?:all|every) plans?\b|\bin allen tarifen\b')
+WINDOW_MAX = 900
+
+
+def site_evidence(pages):
+    """-> (targets {name: (family, url)}, weak, free) over all pages of one site.
+    weak: an unversioned "Claude Opus"/"GPT Astra" (worth reading the model pages)."""
+    targets, weak, free = {}, False, False
+    for u, txt in pages.items():
+        t = normalize(txt)
+        for m in MODEL.finditer(t):
+            mod = model_of(m)
+            if mod:
+                targets.setdefault(mod[1], (mod[0], u))
+        weak = weak or bool(WEAK_MODEL.search(t))
+        free = free or bool(FREE_HINT.search(t))
+    return targets, weak, free
+
+
+def condense(pages, limit=6500, pad=200):
+    """Text windows around target models, free hints and plan rules of all pages, most useful
+    first, at most `limit` characters, printed in page order."""
+    texts = [(u, normalize(txt)) for u, txt in pages.items()]
+    windows = []
+    for i, (u, t) in enumerate(texts):
+        spans = []
+        for prio, rx in ((0, MODEL), (1, FREE_HINT), (2, PLAN_HINT), (3, WEAK_MODEL)):
+            for m in rx.finditer(t):
+                if rx is MODEL and not model_of(m):
+                    continue
+                spans.append((max(0, m.start() - pad), min(len(t), m.end() + pad), prio))
+        merged = []
+        for a, b, p in sorted(spans):
+            if merged and a <= merged[-1][1] and b - merged[-1][0] <= WINDOW_MAX:
+                merged[-1][1], merged[-1][2] = max(merged[-1][1], b), min(merged[-1][2], p)
+            else:
+                merged.append([a, b, p])
+        windows += [(p, i, a, b) for a, b, p in merged]
+    picked, used = [], 0
+    for p, i, a, b in sorted(windows):
+        piece = ' '.join(texts[i][1][a:b].split())[:max(0, limit - used)]
+        if len(piece) < 40:
+            break
+        picked.append((i, a, piece))
+        used += len(piece)
+    out, last = [], None
+    for i, a, piece in sorted(picked):
+        if i != last:
+            out.append('[' + texts[i][0] + ']')
+            last = i
+        out.append('… ' + piece)
+    return '\n'.join(out)
+
+
 def describe(c):
     """Short Russian facts line for the catalog and Telegram."""
     day = lambda ts: dt.datetime.fromtimestamp(ts, dt.timezone.utc).strftime('%d.%m.%Y')
@@ -389,5 +456,5 @@ def describe(c):
         parts.append('Карта не нужна')
     if c.get('code'):
         parts.append('Промокод ' + c['code'])
-    parts.append('Активацию бот не проверял')
+    parts.append('Активация бот не проверял')
     return '. '.join(parts) + '.'
