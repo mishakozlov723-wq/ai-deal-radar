@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       send_status:
-        description: Send one status button to the paired chat
+        description: Send a status message to the owner chat
         type: boolean
         default: false
   schedule:
@@ -19,7 +19,7 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     environment:
       name: github-pages
     steps:
@@ -37,13 +37,15 @@ jobs:
           key: radar-state-${{ github.run_id }}
           restore-keys: radar-state-
       - run: python3 -m unittest -v
-      - run: python3 cloud.py reports
+      # Owner commands and "offer does not work" reports. Telegram errors only warn.
+      - run: python3 cloud.py bot
+        continue-on-error: true
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           RADAR_CHAT_ID: ${{ secrets.RADAR_CHAT_ID }}
-      - run: python3 cloud.py collect
+      - run: python3 -W ignore cloud.py collect
         env:
-          DISCUSSIONS_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
         with:
           path: docs
@@ -52,6 +54,7 @@ jobs:
           python3 cloud.py menu
           python3 cloud.py notify
           if [ "$SEND_STATUS" = true ]; then python3 cloud.py status; fi
+        continue-on-error: true
         env:
           SEND_STATUS: ${{ inputs.send_status }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -65,11 +68,16 @@ jobs:
             providers.json
             docs/catalog.json
           key: radar-state-${{ github.run_id }}
-      - name: Remember deliveries
+      - name: Remember deliveries and reports
         if: always()
         run: |
-          if test -f blocked.json; then git add -- blocked.json; fi
-          if test -f digest.json; then git add -- digest.json; fi
+          git add -- blocked.json digest.json 2>/dev/null || true
           git diff --cached --quiet && exit 0
           git -c user.name=radar -c user.email=radar@users.noreply.github.com commit -m 'Record delivered offers'
-          git push origin HEAD:main
+          # Someone may have pushed meanwhile: rebase and retry instead of losing the reports.
+          for i in 1 2 3 4; do
+            git push origin HEAD:main && exit 0
+            sleep $((i * 5))
+            git pull --rebase -X theirs origin main || { git rebase --abort; git pull --no-rebase -X ours origin main; }
+          done
+          exit 1

@@ -1,26 +1,24 @@
+# Everything is ignored except the files listed here.
+# Scan state (scout.json, watch.json, providers.json, docs/catalog.json) lives in the Actions cache.
 *
 !.gitignore
-!bot.py
+!README.md
 !cloud.py
-!frontier.py
+!detect.py
 !discovery.py
 !expansion.py
-!watch.json
+!frontier.py
+!net.py
 !scout.py
-!eligibility.py
-!blocked.json
-!scout.json
-!providers.json
-!offers.py
 !test_radar.py
+!overrides.json
+!blocked.json
 !digest.json
 !docs/
 !docs/index.html
 !docs/app.js
 !docs/style.css
-!docs/catalog.json
 !docs/.nojekyll
-!sent.json
 !.github/
 !.github/workflows/
 !.github/workflows/radar.yml

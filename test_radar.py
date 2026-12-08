@@ -1,75 +1,146 @@
 import unittest
-from cloud import select, DAY
 
-class RadarTests(unittest.TestCase):
-    def test_manual_review_not_hidden(self):
-        from eligibility import lead,present
-        u='https://example.org/pricing'
-        c=lead({u:'LLM gateway with a 7-day free trial'},'example.org',100)
-        self.assertEqual(present(c)['tier'],'Для проверки')
-        self.assertEqual(present(dict(c,url='https://nrouter.ai/pricing',benefit='100 $ бесплатных кредитов'))['tier'],'Нужно пополнение')
-        self.assertFalse(lead({u:'A calendar with a free trial'},'example.org',100))
-    def test_owner_report(self):
-        from cloud import report_id
-        k='a'*64; msg={'chat':{'type':'private','id':9},'from':{'id':9},'text':'/start bad_'+k[:32]}
-        self.assertEqual(report_id(msg,'9',{k}),k)
-        self.assertIsNone(report_id(msg,'8',{k}))
-        self.assertIsNone(report_id(msg,'9',{k,k[:32]+'b'*32}))
-    def test_payment_required(self):
-        from eligibility import needs_payment,reported_paywall
+from cloud import DAY, select
+
+NOW = 1796600000  # 2026-12-07
+
+
+def find(text, stamp=None):
+    from detect import find as f
+    return f(text, 'https://example.org/promo', 'example.org', NOW, stamp=stamp)
+
+
+class Detection(unittest.TestCase):
+    def test_targets(self):
+        self.assertTrue(find('$5 in free credits for Claude Opus 5.5'))
+        self.assertTrue(find('GPT-6.10 Astra gets 500 free tokens'))
+        self.assertTrue(find('Opus 6 now free for everyone'))
+        for s in ('200 free tokens for Nova-3', '$5 in free credits for Opus 5.4', '500 free tokens for GPT-6.2 Sol',
+                  'Opus 5.5 excluded from $5 in free credits', 'Opus 5.5 vs GPT-6 Astra 98.4%', 'Astra DB free tier available'):
+            self.assertFalse(find(s), s)
+
+    def test_benefit_must_belong_to_target_model(self):
+        self.assertFalse(find('Sign up and get $10 in credits. Claude Sonnet 5 is free. Opus 5.5 costs $15/M.'))
+        self.assertFalse(find('Claude Opus 5.5 is available on our Pro plan only. Free tier gets 100 free requests.'))
+        self.assertFalse(find('Free tier: Gemini 3 Flash is free. Claude Opus 5.5 available.'))
+
+    def test_kinds_and_details(self):
+        c = find('Try Claude Opus 5.5 for free this week, no credit card required. Offer ends December 20.')[0]
+        self.assertEqual((c['kind'], c['no_card']), ('free', True))
+        self.assertTrue(c['expires'] > NOW)
+        c = find('Opus 5.5: free for 7 days with promo code OPUS55')[0]
+        self.assertEqual((c['kind'], c['trial_days'], c['code']), ('trial', 7, 'OPUS55'))
+        self.assertIsNone(c['expires'])  # a trial length is not the end of the offer
+        self.assertFalse(find('Claude Opus 5.5 was free until November 1, 2026'))
+
+    def test_payment(self):
+        from detect import needs_payment
         self.assertTrue(needs_payment('Bonus after your first $5 deposit'))
         self.assertFalse(needs_payment('No minimum deposit required'))
-        self.assertTrue(reported_paywall({'url':'https://nrouter.ai/promo','benefit':'100 $ бесплатных кредитов'}))
-        self.assertFalse(reported_paywall({'url':'https://nrouter.ai/promo','benefit':'10 $ бесплатных кредитов'}))
-    def test_free_plan_and_model_page(self):
-        from scout import plan_cards
-        pages={'https://example.org/pricing':'Free $0 / month $ 10 in credits every month Every model Starter $ 20', 'https://example.org/models/showcase':'Opus 5.5 vs GPT-6 Astra 98.4%'}
-        self.assertEqual([c['product'] for c in plan_cards(pages,'example.org',123)],['Claude Opus 5.5'])
-        pages['https://example.org/pricing']='Free $0 Starter $ 20 Every model $10 in credits'
-        self.assertFalse(plan_cards(pages,'example.org',123))
+        self.assertTrue(find('Get $100 bonus credits for Opus 5.5 after your first $5 deposit')[0]['needs_payment'])
+
     def test_multilingual(self):
-        from frontier import card
-        def match(text):return card(text,100,100,'https://example.org/promo','example.org')
-        self.assertTrue(match('Стартовая акция: Claude Opus 5.5 получает 5 долларов на баланс'))
-        self.assertTrue(match('今日起 Claude Opus 5.5 注册即送5美元额度'))
-        self.assertFalse(match('今日起 Claude Opus 5.5 不适用 注册即送5美元额度'))
+        self.assertTrue(find('Стартовая акция: Claude Opus 5.5 получает 5 долларов на баланс'))
+        self.assertTrue(find('今日起 Claude Opus 5.5 注册即送5美元额度'))
+        self.assertFalse(find('今日起 Claude Opus 5.5 不适用 注册即送5美元额度'))
+
+    def test_dated_window(self):
+        self.assertTrue(find('$5 in free credits for Claude Opus 5.5', stamp=NOW - 3600))
+        self.assertFalse(find('$5 in free credits for Claude Opus 5.5', stamp=NOW - 4 * DAY))
+
+    def test_free_plan_and_model_page(self):
+        from detect import find_site
+        pages = {'https://example.org/pricing': 'Free $0 / month $ 10 in credits every month Every model Starter $ 20',
+                 'https://example.org/models/showcase': 'Opus 5.5 vs GPT-6 Astra 98.4%'}
+        self.assertEqual([c['product'] for c in find_site(pages, 'example.org', NOW)], ['Claude Opus 5.5'])
+        pages['https://example.org/pricing'] = 'Free $0 Starter $ 20 Every model $10 in credits'
+        self.assertFalse(find_site(pages, 'example.org', NOW))
+
+    def test_overrides(self):
+        from cloud import present
+        rules = [{'domain': 'nrouter.ai', 'benefit_re': r'\b100\b', 'needs_payment': True, 'note': 'x'}]
+        c = find('Get $100 in free credits for Claude Opus 5.5')[0]
+        c.update(url='https://nrouter.ai/m', domain='nrouter.ai')
+        self.assertFalse(present(c, rules)['free'])
+        self.assertTrue(present(dict(c, domain='other.ai'), rules)['free'])
+
+
+class Sources(unittest.TestCase):
+    def test_junk_hosts(self):
+        from scout import links, valid_host
+        for h in ('example.com', 'internal-api.service', 'sentry.example.com', 'slack.com', 'api.stripe.com', 'foo.js'):
+            self.assertFalse(valid_host(h), h)
+        self.assertTrue(valid_host('nrouter.ai'))
+        self.assertEqual(list(links('LLM gateway https://www.openrouter.ai/models and https://t.me/demo_bot')),
+                         ['openrouter.ai', 't.me/demo_bot'])
+
     def test_rotating_provider_search(self):
         from discovery import provider_batch
-        names=list(map(str,range(327)))
-        self.assertEqual(set(names),{n for tick in range(28) for n in provider_batch(names,tick*900)})
+        names = list(map(str, range(327)))
+        self.assertEqual(set(names), {n for tick in range(28) for n in provider_batch(names, tick * 900)})
 
     def test_feed_publication_time_not_edited_time(self):
         from discovery import parse_feed
         from datetime import datetime, timezone
-        now=datetime(2026,12,6,tzinfo=timezone.utc).timestamp()
-        xml='<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Launch</title><link href="https://example.org/offer"/><published>2026-12-05T00:00:00Z</published><summary>Credits</summary></entry></feed>'
-        self.assertEqual(len(parse_feed(xml,now)),1)
-        self.assertFalse(parse_feed(xml.replace('published','updated'),now))
-        self.assertFalse(parse_feed(xml.replace('2026-12-05','2025-12-05'),now))
-    def test_frontier_selection(self):
-        from frontier import card, WINDOW
-        def check(s, age=0):
-            return card('Launch offer: '+s, 999999-age, 999999, 'https://github.com/a/b/releases/tag/v2','a/b')
-        self.assertTrue(check('$5 in free credits for Claude Opus 5.5'))
-        self.assertTrue(check('GPT-6.10 Astra gets 500 free tokens'))
-        for s in ('200 free tokens for Nova-3','$5 in free credits for Opus 5.4','500 free tokens for GPT-6.2 Sol','Opus 5.5 excluded from $5 in free credits'):
-            self.assertFalse(check(s))
-        self.assertFalse(check('Opus 5.5 gets 500 free tokens',WINDOW+1))
-    def test_throttle_and_duplicates(self):
-        cards=[dict(id=str(i),expires=None) for i in range(5)]
-        now=10*DAY
-        self.assertEqual(len(select(cards,{},now)),3)
-        self.assertFalse(select(cards,{'last':now-60},now))
-        self.assertEqual(select(cards,{'last':now-DAY,'sent':{'0':now}},now)[0]['id'],'1')
-        self.assertFalse(select([dict(id='expired',expires=now)],{},now))
+        now = datetime(2026, 12, 6, tzinfo=timezone.utc).timestamp()
+        xml = '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Launch</title><link href="https://example.org/offer"/><published>2026-12-05T00:00:00Z</published><summary>Credits</summary></entry></feed>'
+        self.assertEqual(len(parse_feed(xml, now)), 1)
+        self.assertFalse(parse_feed(xml.replace('published', 'updated'), now))
+        self.assertFalse(parse_feed(xml.replace('2026-12-05', '2025-12-05'), now))
 
-    def test_sent_history_pruned_but_live_kept(self):
-        from cloud import prune_sent, KEEP_SENT
-        now=100*DAY
-        sent={'old':now-KEEP_SENT-1,'recent':now-DAY,'old_live':now-KEEP_SENT-1}
-        self.assertEqual(prune_sent(sent,{'old_live'},now),{'recent':now-DAY,'old_live':now-KEEP_SENT-1})
+    def test_html_text(self):
+        from net import html_text
+        anchors = set()
+        t = html_text('<html><head><meta name="description" content="Opus 5.5 free"><script>x=1</script>'
+                      '<script type="application/json">{"a":"$5 in free credits"}</script></head>'
+                      '<body><p>Hello</p><a href="/pricing">p</a></body></html>', 'https://a.io/', anchors)
+        self.assertIn('Hello', t)
+        self.assertIn('$5 in free credits', t)
+        self.assertNotIn('x=1', t)
+        self.assertEqual(anchors, {'https://a.io/pricing'})
 
     def test_scout_offer_owner(self):
         from scout import owner
-        self.assertEqual(owner({'domain':'www.example.com'}),'example.com')
-        self.assertEqual(owner({'domain':'t.me','site':'t.me/demo_bot'}),'t.me/demo_bot')
+        self.assertEqual(owner({'domain': 'www.example.com'}), 'example.com')
+        self.assertEqual(owner({'domain': 't.me', 'site': 't.me/demo_bot'}), 't.me/demo_bot')
+
+
+class Bot(unittest.TestCase):
+    def test_owner_report(self):
+        from cloud import report_id
+        k = 'a' * 64
+        msg = {'chat': {'type': 'private', 'id': 9}, 'from': {'id': 9}, 'text': '/start bad_' + k[:32]}
+        self.assertEqual(report_id(msg, '9', {k}), k)
+        self.assertIsNone(report_id(msg, '8', {k}))
+        self.assertIsNone(report_id(msg, '9', {k, k[:32] + 'b' * 32}))
+
+    def test_commands(self):
+        from cloud import handle
+        k = 'c' * 64
+        blocked = set()
+        own = lambda text: {'chat': {'type': 'private', 'id': 9}, 'from': {'id': 9}, 'text': text}
+        self.assertIn('Принято', handle(own('/start bad_' + k[:32]), '9', {k}, blocked))
+        self.assertEqual(blocked, {k})
+        self.assertIn('уже убрана', handle(own('/start bad_' + k[:32]), '9', {k}, blocked))
+        self.assertIn('/list', handle(own('/start'), '9', set(), blocked))
+        self.assertIn('личный', handle({'chat': {'type': 'private', 'id': 5}, 'from': {'id': 5}, 'text': '/start'}, '9', set(), blocked))
+        self.assertIsNone(handle({'chat': {'type': 'group', 'id': -1}, 'text': '/start'}, '9', set(), blocked))
+
+    def test_digest_selection(self):
+        cards = [dict(id=str(i), expires=None, score=60) for i in range(7)]
+        now = 10 * DAY
+        self.assertEqual(len(select(cards, {}, now)), 5)
+        self.assertEqual(select(cards, {'sent': {'0': now}}, now)[0]['id'], '1')
+        self.assertFalse(select([dict(id='e', expires=now, score=60)], {}, now))
+        self.assertFalse(select([dict(id='p', expires=None, score=60, needs_payment=True)], {}, now))
+        self.assertFalse(select([dict(id='w', expires=None, score=20)], {}, now))
+
+    def test_sent_history_pruned_but_live_kept(self):
+        from cloud import prune_sent, KEEP_SENT
+        now = 100 * DAY
+        sent = {'old': now - KEEP_SENT - 1, 'recent': now - DAY, 'old_live': now - KEEP_SENT - 1}
+        self.assertEqual(prune_sent(sent, {'old_live'}, now), {'recent': now - DAY, 'old_live': now - KEEP_SENT - 1})
+
+
+if __name__ == '__main__':
+    unittest.main()
