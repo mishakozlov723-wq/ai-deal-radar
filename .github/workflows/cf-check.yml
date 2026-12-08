@@ -1,0 +1,43 @@
+name: Cloudflare check
+# Read-only: verifies the token and account, creates or changes nothing.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cf-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify Cloudflare token and account
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          fail=0
+          [ -n "$CF_TOKEN" ] && echo "CLOUDFLARE_API_TOKEN: set (${#CF_TOKEN} chars)" || { echo "::error::CLOUDFLARE_API_TOKEN is missing"; fail=1; }
+          [ -n "$CF_ACCOUNT" ] && echo "CLOUDFLARE_ACCOUNT_ID: set (${#CF_ACCOUNT} chars)" || { echo "::error::CLOUDFLARE_ACCOUNT_ID is missing"; fail=1; }
+          [ "$fail" = 1 ] && exit 1
+          api() { curl -sS -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4$1"; }
+          show() { jq -c '{success, errors: [.errors[]? | {code, message}], result: ($ARGS.positional[0] as $f | if $f == "" then null else (.result | '"$2"') end)}' --args "$2"; }
+
+          echo "--- token (user-level verify)"
+          api /user/tokens/verify | jq -c '{success, status: .result.status, errors: [.errors[]? | .message]}'
+          echo "--- token (account-level verify)"
+          api "/accounts/$CF_ACCOUNT/tokens/verify" | jq -c '{success, status: .result.status, errors: [.errors[]? | .message]}'
+          echo "--- account"
+          acc=$(api "/accounts/$CF_ACCOUNT")
+          echo "$acc" | jq -c '{success, name: .result.name, errors: [.errors[]? | .message]}'
+          echo "--- workers scripts (needs Workers read)"
+          ws=$(api "/accounts/$CF_ACCOUNT/workers/scripts")
+          echo "$ws" | jq -c '{success, scripts: [.result[]?.id], errors: [.errors[]? | .message]}'
+          echo "--- workers.dev subdomain"
+          api "/accounts/$CF_ACCOUNT/workers/subdomain" | jq -c '{success, subdomain: .result.subdomain, errors: [.errors[]? | .message]}'
+          echo "--- KV namespaces (needs Workers KV)"
+          api "/accounts/$CF_ACCOUNT/storage/kv/namespaces" | jq -c '{success, count: (.result | length?), errors: [.errors[]? | .message]}'
+
+          [ "$(echo "$acc" | jq -r .success)" = true ] && [ "$(echo "$ws" | jq -r .success)" = true ] || { echo "::error::Cloudflare access check failed"; exit 1; }
+          echo "Cloudflare connection OK"
