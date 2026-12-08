@@ -21,6 +21,7 @@ import llm
 from detect import FREE_HINT, card_id, condense, normalize, plural, site_evidence
 
 SITE_PER_RUN = 6       # new verdicts per run; Groq's daily token budget is shared with llm.judge
+SITE_PAUSE = 8         # seconds between site checks: long prompts hit Groq's per-minute token limit
 REUSE = 7 * 86400      # re-ask after a week even if the pages did not change
 MIN_CONFIDENCE = 0.6
 KINDS = ('trial', 'free', 'credits', 'tokens', 'promo')
@@ -92,7 +93,8 @@ def judge_sites(cands, now, key=None, sleep=time.sleep):
     cache = llm._read()
     budget = llm._budget(cache, now)
     start = llm.USAGE['tokens']
-    asked, stop = 0, False
+    asked, stop, limited = 0, False, set()
+    attempts = [(m, strict) for m in llm.MODELS for strict in (True, False)]
     for c in sorted(cands, key=lambda c: (-len(c['targets']), c['site'])):
         hit = cache.get('site:' + c['site'])
         spent = budget['tokens'] + llm.USAGE['tokens'] - start
@@ -105,21 +107,24 @@ def judge_sites(cands, now, key=None, sleep=time.sleep):
             continue
         else:
             v = None
-            for attempt in ((llm.MODELS[0], True), (llm.MODELS[0], False), (llm.MODELS[1], False)):
+            for model, strict in attempts:
+                if model in limited:  # rate limited earlier in this run: try the other model
+                    continue
                 try:
                     if asked:
-                        sleep(llm.PAUSE)
+                        sleep(SITE_PAUSE)
                     asked += 1
-                    v = llm.ask_site(c['site'], sorted(c['targets']), c['context'], key, *attempt)
+                    v = llm.ask_site(c['site'], sorted(c['targets']), c['context'], key, model, strict)
                     break
                 except HTTPError as e:
                     if e.code == 429:
-                        stop = True
-                        break
+                        limited.add(model)
+                        continue
                     if e.code not in (400, 404, 422):
                         break
                 except (OSError, ValueError, KeyError, IndexError, TypeError):
                     break
+            stop = len(limited) == len(llm.MODELS)
             if v is None:
                 stats['failed'] += 1
                 deferred.add(c['site'])

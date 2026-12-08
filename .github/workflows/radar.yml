@@ -33,6 +33,7 @@ jobs:
         with:
           ref: main
       # Scan state changes every run; keep it in the Actions cache, not in git history.
+      # digest.json (what was already sent) is cached too, so a failed git push never causes repeats.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
@@ -42,6 +43,7 @@ jobs:
             rotation.json
             hunt.json
             llm.json
+            digest.json
             docs/catalog.json
           key: radar-state-${{ github.run_id }}
           restore-keys: radar-state-
@@ -91,6 +93,7 @@ jobs:
             rotation.json
             hunt.json
             llm.json
+            digest.json
             docs/catalog.json
           key: radar-state-${{ github.run_id }}
       - name: Remember deliveries and reports
@@ -103,6 +106,6 @@ jobs:
           for i in 1 2 3 4; do
             git push origin HEAD:main && exit 0
             sleep $((i * 5))
-            git pull --rebase -X theirs origin main || { git rebase --abort; git pull --no-rebase -X ours origin main; }
+            git pull --rebase --autostash -X theirs origin main || { git rebase --abort; git pull --no-rebase --autostash -X ours origin main; }
           done
           exit 1
