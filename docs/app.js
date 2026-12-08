@@ -1,17 +1,31 @@
 'use strict';
 const BOT = 'ai_trial_radar_bot';
-const KINDS = { credits: 'Кредиты', trial: 'Триал', tokens: 'Токены', promo: 'Промокод', free: 'Бесплатно' };
+const API = 'https://ai-deal-radar.qwertyqxdy.workers.dev';
+const KINDS = { credits: 'Кредиты', trial: 'Триалы', tokens: 'Токены', promo: 'Промокоды', free: 'Бесплатно' };
+const KIND_ONE = { credits: 'Кредиты', trial: 'Триал', tokens: 'Токены', promo: 'Промокод', free: 'Бесплатно' };
 const tg = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData ? window.Telegram.WebApp : null;
 const fmtDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' });
-const fmtTime = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 const $ = (id) => document.getElementById(id);
-const state = { offers: [], model: 'all', kind: 'all', onlyFree: true, data: null };
+const state = { offers: [], hidden: new Set(), model: 'all', kind: 'all', paid: false, data: null };
+const short = (id) => String(id || '').slice(0, 16);
 
 function node(tag, text, className) {
   const el = document.createElement(tag);
   if (text !== undefined && text !== null) el.textContent = text;
   if (className) el.className = className;
   return el;
+}
+function plural(n, one, few, many) {
+  const f = new Intl.PluralRules('ru').select(n);
+  return `${n} ${f === 'one' ? one : f === 'few' ? few : many}`;
+}
+function ago(ts) {
+  if (!ts) return '';
+  const m = Math.max(0, Math.round((Date.now() / 1000 - ts) / 60));
+  if (m < 1) return 'только что';
+  if (m < 60) return `${m} мин назад`;
+  const h = Math.round(m / 60);
+  return h < 24 ? `${h} ч назад` : fmtDate.format(ts * 1000);
 }
 
 function applyTheme() {
@@ -22,25 +36,55 @@ function applyTheme() {
   for (const [k, v] of Object.entries(map)) if (p[k]) r.setProperty(v, p[k]);
   document.documentElement.classList.add('in-telegram');
 }
+const haptic = (kind) => { try { tg && tg.HapticFeedback && (kind === 'select' ? tg.HapticFeedback.selectionChanged() : tg.HapticFeedback.notificationOccurred(kind)); } catch { /* old clients */ } };
+const openLink = (url) => (tg && tg.openLink ? tg.openLink(url) : window.open(url, '_blank', 'noopener,noreferrer'));
+const openTelegram = (url) => (tg && tg.openTelegramLink ? tg.openTelegramLink(url) : window.open(url, '_blank', 'noopener,noreferrer'));
 
-function openLink(url) {
-  if (tg && tg.openLink) tg.openLink(url); else window.open(url, '_blank', 'noopener,noreferrer');
+function toast(text, action) {
+  const t = $('toast');
+  t.replaceChildren(node('span', text));
+  if (action) {
+    const b = node('button', action.label, 'toast-btn'); b.type = 'button';
+    b.addEventListener('click', () => { t.hidden = true; action.run(); });
+    t.append(b);
+  }
+  t.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { t.hidden = true; }, action ? 5000 : 1800);
 }
-function openTelegram(url) {
-  if (tg && tg.openTelegramLink) tg.openTelegramLink(url); else window.open(url, '_blank', 'noopener,noreferrer');
+
+async function api(path, body) {
+  if (!tg) throw new Error('outside telegram');
+  const r = await fetch(API + path, { method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ initData: tg.initData, ...body }) });
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json();
 }
-function toast(text) {
-  const t = $('toast'); t.textContent = text; t.hidden = false;
-  clearTimeout(toast.timer); toast.timer = setTimeout(() => { t.hidden = true; }, 1800);
-}
+
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); }
   catch {
     const a = node('textarea'); a.value = text; document.body.append(a); a.select();
     try { document.execCommand('copy'); } finally { a.remove(); }
   }
-  if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+  haptic('success');
   toast('Промокод скопирован');
+}
+
+async function hide(o, yes) {
+  const id = short(o.id);
+  yes ? state.hidden.add(id) : state.hidden.delete(id);
+  render();
+  if (yes) toast('Акция скрыта', { label: 'Вернуть', run: () => hide(o, false) });
+  try {
+    await api('/api/report', { id: o.id, hide: yes });
+    haptic(yes ? 'warning' : 'success');
+  } catch {
+    if (!tg) return openTelegram(`https://t.me/${BOT}?start=bad_${o.id.slice(0, 32)}`);
+    yes ? state.hidden.delete(id) : state.hidden.add(id);
+    render();
+    toast('Не получилось. Попробуйте ещё раз.');
+  }
 }
 
 function safe(o) {
@@ -51,99 +95,119 @@ function safe(o) {
   } catch { return false; }
 }
 
-function plural(n, one, few, many) {
-  const f = new Intl.PluralRules('ru').select(n);
-  return `${n} ${f === 'one' ? one : f === 'few' ? few : many}`;
-}
-
-function chip(text, cls) { return node('span', text, 'chip ' + (cls || '')); }
+function chip(text, cls) { return node('span', text, 'chip' + (cls ? ' ' + cls : '')); }
 
 function card(o) {
   const a = node('article', null, 'card');
   const head = node('div', null, 'card-head');
-  head.append(node('span', o.product, 'product'), chip(KINDS[o.kind], 'kind'));
-  const isNew = Date.now() / 1000 - (o.found || 0) < 48 * 3600;
-  if (isNew) head.append(chip('Новое', 'new'));
+  head.append(node('span', o.product, 'product'), chip(KIND_ONE[o.kind]));
+  if (Date.now() / 1000 - (o.found || 0) < 72 * 3600) head.append(chip('Новое', 'new'));
   a.append(head, node('h3', o.benefit));
 
-  const flags = node('div', null, 'flags');
-  if (o.needs_payment) flags.append(chip('Нужна оплата', 'warn'));
-  else if (o.no_card) flags.append(chip('Без карты', 'ok'));
-  if (o.expires) flags.append(chip('До ' + fmtDate.format(o.expires * 1000), 'time'));
-  if (o.stamp) flags.append(chip('Объявлено ' + fmtDate.format(o.stamp * 1000)));
-  if (flags.children.length) a.append(flags);
+  const meta = [o.domain.replace(/^www\./, '')];
+  if (o.needs_payment) meta.push('нужна оплата');
+  else if (o.no_card) meta.push('без карты');
+  if (o.expires) meta.push('до ' + fmtDate.format(o.expires * 1000));
+  const m = node('p', null, 'meta');
+  meta.forEach((x, i) => {
+    if (i) m.append(node('span', ' · ', 'dot'));
+    m.append(node('span', x, x === 'нужна оплата' ? 'warn' : x === 'без карты' ? 'ok' : ''));
+  });
+  a.append(m);
 
+  if (o.ai_note) a.append(node('p', o.ai_note, 'note'));
   if (o.code) {
-    const row = node('div', null, 'code-row');
-    const code = node('code', o.code);
-    const btn = node('button', 'Копировать', 'mini-btn'); btn.type = 'button';
-    btn.addEventListener('click', () => copy(o.code));
-    row.append(node('span', 'Промокод', 'hint'), code, btn); a.append(row);
+    const row = node('button', null, 'code'); row.type = 'button';
+    row.append(node('span', 'Промокод', 'hint'), node('code', o.code), node('span', 'Копировать', 'hint right'));
+    row.addEventListener('click', () => copy(o.code));
+    a.append(row);
   }
-  if (o.conditions) a.append(node('p', o.conditions, 'conditions'));
   if (o.snippet) {
-    const d = node('details', null, 'quote'); d.append(node('summary', 'Цитата со страницы'), node('p', o.snippet)); a.append(d);
+    const d = node('details', null, 'quote');
+    d.append(node('summary', 'Цитата со страницы'), node('p', o.snippet));
+    a.append(d);
   }
   const actions = node('div', null, 'actions');
-  const go = node('button', `Открыть ${o.domain.replace(/^www\./, '')} ↗`, 'primary'); go.type = 'button';
+  const go = node('button', 'Открыть ↗', 'primary'); go.type = 'button';
   go.addEventListener('click', () => openLink(o.url));
   const bad = node('button', 'Не работает', 'ghost'); bad.type = 'button';
-  bad.title = 'Убрать акцию: бот попросит подтвердить в чате';
-  bad.addEventListener('click', () => openTelegram(`https://t.me/${BOT}?start=bad_${o.id.slice(0, 32)}`));
-  actions.append(go, bad); a.append(actions);
+  bad.addEventListener('click', () => hide(o, true));
+  actions.append(go, bad);
+  a.append(actions);
   return a;
 }
 
 function status(text) { $('status').hidden = !text; $('status').textContent = text || ''; }
 
-function render() {
+function live() {
   const now = Date.now() / 1000;
-  const live = state.offers.filter(o => !o.expires || o.expires > now);
-  const rows = live.filter(o => (state.model === 'all' || o.family === state.model)
-    && (state.kind === 'all' || o.kind === state.kind) && (!state.onlyFree || !o.needs_payment));
+  return state.offers.filter((o) => !state.hidden.has(short(o.id)) && (!o.expires || o.expires > now) && (state.paid || !o.needs_payment));
+}
+
+function renderKinds(list) {
+  const counts = {};
+  for (const o of list) if (state.model === 'all' || o.family === state.model) counts[o.kind] = (counts[o.kind] || 0) + 1;
+  if (state.kind !== 'all' && !counts[state.kind]) state.kind = 'all';
+  const box = $('kinds');
+  const make = (key, label, n) => {
+    const b = node('button', null, 'tab' + (state.kind === key ? ' is-active' : '')); b.type = 'button';
+    b.setAttribute('aria-pressed', String(state.kind === key));
+    b.append(node('span', label));
+    if (n !== undefined) b.append(node('span', String(n), 'n'));
+    b.addEventListener('click', () => { state.kind = key; haptic('select'); render(); });
+    return b;
+  };
+  const keys = Object.keys(KINDS).filter((k) => counts[k]);
+  box.replaceChildren(...(keys.length > 1 ? [make('all', 'Все'), ...keys.map((k) => make(k, KINDS[k], counts[k]))] : []));
+}
+
+function render() {
+  const all = live();
+  renderKinds(all);
+  const rows = all.filter((o) => (state.model === 'all' || o.family === state.model) && (state.kind === 'all' || o.kind === state.kind));
   $('offers').replaceChildren(...rows.map(card));
-  $('count').textContent = plural(rows.length, 'предложение', 'предложения', 'предложений')
-    + (rows.length !== live.length ? ` из ${live.length}` : '');
+  $('count').textContent = rows.length ? plural(rows.length, 'предложение', 'предложения', 'предложений') : '';
   if (rows.length) return status('');
-  if (!live.length) {
-    const sites = Number(state.data && state.data.known_sites) || 0;
-    return status(`Сейчас подходящих акций нет. Радар следит за ${plural(sites, 'сайтом', 'сайтами', 'сайтами')} и пришлёт находку в чат.`);
-  }
-  status('Под эти фильтры ничего нет. Попробуйте «Все» или снимите «Только без оплаты».');
+  if (!state.data) return;
+  status(all.length ? 'Под этот фильтр ничего нет.' : 'Подходящих акций пока нет. Бот пришлёт, как только появятся.');
 }
 
 async function load() {
-  const btn = $('refresh'); btn.disabled = true; $('offers').setAttribute('aria-busy', 'true');
+  const btn = $('refresh'); btn.disabled = true; btn.classList.add('spin');
+  $('offers').setAttribute('aria-busy', 'true');
   try {
-    const res = await fetch('./catalog.json?t=' + Date.now(), { cache: 'no-store' });
+    const [res, remote] = await Promise.all([
+      fetch('./catalog.json?t=' + Date.now(), { cache: 'no-store' }),
+      api('/api/state').catch(() => null),
+    ]);
     if (!res.ok) throw new Error();
     const data = await res.json();
     if (![1, 2].includes(data.version) || !Array.isArray(data.offers)) throw new Error();
     state.data = data;
     state.offers = data.offers.filter(safe);
+    if (remote && remote.ok) {
+      state.hidden = new Set((remote.blocked || []).map(short));
+      state.paid = !!(remote.prefs && remote.prefs.paid);
+    }
     render();
-    $('updated').textContent = data.updated_at ? `Последняя проверка: ${fmtTime.format(data.updated_at * 1000)}` : '';
+    const sites = Number(data.known_sites) || 0;
+    $('updated').textContent = [data.updated_at ? `Обновлено ${ago(data.updated_at)}` : '', sites ? `следит за ${plural(sites, 'сайтом', 'сайтами', 'сайтами')}` : ''].filter(Boolean).join(' · ');
   } catch {
-    status('Не удалось загрузить каталог. Проверьте интернет и нажмите ↻.');
+    status('Не удалось загрузить каталог. Проверьте интернет и обновите.');
     $('count').textContent = '';
   } finally {
-    $('offers').setAttribute('aria-busy', 'false'); btn.disabled = false;
+    $('offers').setAttribute('aria-busy', 'false'); btn.disabled = false; btn.classList.remove('spin');
   }
 }
 
-function group(selector, key) {
-  const buttons = document.querySelectorAll(selector);
-  for (const b of buttons) b.addEventListener('click', () => {
-    state[key] = b.dataset[key];
-    for (const x of buttons) { x.classList.toggle('is-active', x === b); x.setAttribute('aria-pressed', String(x === b)); }
-    if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+for (const b of document.querySelectorAll('[data-model]')) {
+  b.addEventListener('click', () => {
+    state.model = b.dataset.model;
+    for (const x of document.querySelectorAll('[data-model]')) { x.classList.toggle('is-active', x === b); x.setAttribute('aria-pressed', String(x === b)); }
+    haptic('select');
     render();
   });
 }
-
 if (tg) { tg.ready(); tg.expand(); applyTheme(); tg.onEvent('themeChanged', applyTheme); }
-group('[data-model]', 'model');
-group('[data-kind]', 'kind');
-$('only-free').addEventListener('change', (e) => { state.onlyFree = e.target.checked; render(); });
 $('refresh').addEventListener('click', load);
 load();

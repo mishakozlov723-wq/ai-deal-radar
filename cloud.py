@@ -1,13 +1,14 @@
 """Entry points used by the workflow:
-  python3 cloud.py bot      - answer owner commands and "offer does not work" reports
-  python3 cloud.py collect  - scan sources and write docs/catalog.json
-  python3 cloud.py menu     - make sure the chat menu button opens the catalog
-  python3 cloud.py notify   - send new free offers to the owner
-  python3 cloud.py status   - send a status message
+  python3 cloud.py sync     - pull hidden offers and settings from the bot (Cloudflare Worker)
+  python3 cloud.py collect  - scan sources, check candidates with the LLM, write docs/catalog.json
+  python3 cloud.py menu     - chat menu button and command list
+  python3 cloud.py notify   - silent message about new free offers
+  python3 cloud.py status   - send the home screen hint
 
-Telegram problems never abort the run: they are reported as workflow warnings,
-so the catalog is still collected and published.
+The bot itself (buttons, commands, "does not work") runs in worker/index.js.
+Telegram or Worker problems never abort the run: they become workflow warnings.
 """
+import hashlib
 import html
 import json
 import os
@@ -24,10 +25,12 @@ STATE = ROOT / 'digest.json'
 BLOCKED = ROOT / 'blocked.json'
 OVERRIDES = ROOT / 'overrides.json'
 SITE = 'https://mishakozlov723-wq.github.io/ai-deal-radar/'
+WORKER = 'https://ai-deal-radar.qwertyqxdy.workers.dev'
 DAY = 86400
 KEEP_SENT = 30 * DAY
 DIGEST_MIN_SCORE = 50
 DIGEST_MAX = 5
+PRIVATE = ('context',)  # used for the LLM only, not published
 
 
 class TelegramError(Exception):
@@ -50,6 +53,14 @@ def warn(msg):
     print('::warning::' + msg)
 
 
+def short(i):
+    return str(i or '')[:16]
+
+
+def hidden_set(blocked):
+    return {short(b) for b in blocked}
+
+
 # ---------------------------------------------------------------- catalog
 
 def apply_overrides(c, rules):
@@ -70,7 +81,11 @@ def present(c, rules=()):
     from detect import describe
     c = apply_overrides(dict(c), rules)
     c['conditions'] = (c['note'] + ' ' if c.get('note') else '') + describe(c)
+    if c.get('note'):
+        c['ai_note'] = c['note']
     c['free'] = not c.get('needs_payment')
+    for k in PRIVATE:
+        c.pop(k, None)
     return c
 
 
@@ -78,12 +93,18 @@ def collect():
     now = int(time.time())
     from frontier import collect as frontier_collect
     cards = frontier_collect(now)
-    blocked = set(read(BLOCKED, []))
+    hidden = hidden_set(read(BLOCKED, []))
+    cards = [c for c in cards if short(c['id']) not in hidden and not (c.get('expires') and c['expires'] <= now)]
+    from llm import judge
+    try:
+        cards = judge(cards, now)
+    except Exception as e:  # the LLM is an improvement, never a reason to lose the catalog
+        warn(f'LLM step skipped: {type(e).__name__}')
     rules = read(OVERRIDES, [])
     previous = {c['id']: c for c in read(CAT, {}).get('offers', [])}
     offers = []
     for c in cards:
-        if c['id'] in blocked or (c.get('expires') and c['expires'] <= now):
+        if c.get('expires') and c['expires'] <= now:
             continue
         c = present(c, rules)
         c['found'] = min(c.get('found') or now, previous.get(c['id'], {}).get('found') or now)
@@ -100,17 +121,46 @@ def ensure_catalog():
         write(CAT, dict(version=2, updated_at=0, offers=[], checked_sites=0, known_sites=0))
 
 
+# ---------------------------------------------------------------- bot sync
+
+def sync_secret(token):
+    return hashlib.sha256(('sync:' + token).encode()).hexdigest()
+
+
+def sync():
+    token = os.environ.get('TELEGRAM_BOT_TOKEN')
+    if not token:
+        raise TelegramError('TELEGRAM_BOT_TOKEN is not set')
+    try:
+        data = json.loads(fetch(WORKER + '/api/sync', data=json.dumps({'seed': read(BLOCKED, [])}).encode(), timeout=20,
+                                headers={'Authorization': 'Bearer ' + sync_secret(token), 'Content-Type': 'application/json'}))
+    except Exception as e:
+        raise TelegramError(f'bot sync: {type(e).__name__}') from None
+    if not data.get('ok'):
+        raise TelegramError('bot sync rejected')
+    blocked = sorted({short(b) for b in data.get('blocked', [])})
+    write(BLOCKED, blocked)
+    state = read(STATE, {'last': 0, 'sent': {}})
+    state['prefs'] = data.get('prefs', {})
+    state.pop('tg_offset', None)  # the bot now uses a webhook
+    write(STATE, state)
+    cat = read(CAT, None)
+    if cat:  # hide immediately, even if this run fails later
+        cat['offers'] = [c for c in cat.get('offers', []) if short(c['id']) not in set(blocked)]
+        write(CAT, cat)
+    print('Bot sync: hidden=%d notify=%s' % (len(blocked), state['prefs'].get('notify', True)))
+
+
 # ---------------------------------------------------------------- telegram
 
 def telegram(method, **args):
     token = os.environ.get('TELEGRAM_BOT_TOKEN')
     if not token:
         raise TelegramError('TELEGRAM_BOT_TOKEN is not set')
-    payload = {k: (json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v) for k, v in args.items()}
-    from urllib.parse import urlencode
     try:
-        data = json.loads(fetch('https://api.telegram.org/bot' + token + '/' + method, data=urlencode(payload).encode(), timeout=20))
-    except Exception as e:  # token must never reach the logs, so no URL in the message
+        data = json.loads(fetch('https://api.telegram.org/bot' + token + '/' + method, data=json.dumps(args).encode(),
+                                timeout=20, headers={'Content-Type': 'application/json'}))
+    except Exception as e:  # the token must never reach the logs, so no URL in the message
         raise TelegramError(f'{method}: {type(e).__name__}') from None
     if not data.get('ok'):
         raise TelegramError(f"{method}: {data.get('description', 'error')}")
@@ -121,115 +171,27 @@ def chat_id():
     return str(os.environ.get('RADAR_CHAT_ID', '')).strip()
 
 
-def send(text, buttons=None, silent=True):
-    args = dict(chat_id=chat_id(), text=text, parse_mode='HTML', disable_web_page_preview='true',
-                disable_notification='true' if silent else 'false')
-    args['reply_markup'] = {'inline_keyboard': buttons or [[{'text': '📋 Открыть каталог', 'web_app': {'url': SITE}}]]}
-    return telegram('sendMessage', **args)
-
-
 def esc(s):
     return html.escape(str(s or ''), quote=False)
 
 
-def offer_line(c, n=None):
-    head = (f'{n}. ' if n else '• ') + f"<b>{esc(c['product'])}</b> — {esc(c['benefit'])}"
-    facts = [esc((c.get('domain') or '').removeprefix('www.'))]
-    if c.get('code'):
-        facts.append('код <code>' + esc(c['code']) + '</code>')
+def facts(c):
+    f = [esc((c.get('domain') or '').removeprefix('www.'))]
     if c.get('needs_payment'):
-        facts.append('⚠️ нужна оплата')
+        f.append('нужна оплата')
     elif c.get('no_card'):
-        facts.append('без карты')
-    return head + '\n' + ' · '.join(facts) + f"\n<a href=\"{html.escape(c['url'])}\">Условия</a>"
+        f.append('без карты')
+    return ' · '.join(f)
 
 
-def report_id(message, owner, known):
-    chat = message.get('chat', {})
-    if chat.get('type') != 'private' or str(chat.get('id')) != owner or str(message.get('from', {}).get('id')) != owner:
-        return None
-    m = re.fullmatch(r'/start bad_([a-f0-9]{32})', (message.get('text') or '').strip())
-    matches = [k for k in known if m and k.startswith(m[1])]
-    return matches[0] if len(matches) == 1 else None
-
-
-HELP = ('<b>Радар акций на Claude Opus 5.5+ и GPT Astra 6.2+</b>\n\n'
-        'Я сам ищу бесплатные кредиты, триалы и промокоды и присылаю новые находки тихим сообщением.\n\n'
-        '/list — лучшие предложения сейчас\n'
-        '/status — когда была последняя проверка\n'
-        '/help — эта справка\n\n'
-        'Кнопка «Акция не работает» в каталоге убирает предложение навсегда.\n'
-        'Отвечаю при каждой проверке, примерно раз в час — не сразу.')
-
-
-def status_text():
-    data = read(CAT, {'offers': []})
-    offers = data.get('offers', [])
-    when = time.strftime('%d.%m %H:%M UTC', time.gmtime(data['updated_at'])) if data.get('updated_at') else 'ещё не было'
-    free = sum(1 for c in offers if c.get('free'))
-    return (f'Последняя проверка: {when}.\nВ каталоге: {len(offers)} (без оплаты: {free}).\n'
-            f"Сайтов в базе: {data.get('known_sites', 0)}, проверено за последний час: {data.get('checked_sites', 0)}.")
-
-
-def list_text(limit=8):
-    offers = [c for c in read(CAT, {'offers': []}).get('offers', []) if not c.get('expires') or c['expires'] > time.time()]
-    if not offers:
-        return 'Сейчас подходящих акций нет. Как только найду — пришлю.'
-    return '<b>Лучшие предложения сейчас</b>\n\n' + '\n\n'.join(offer_line(c, i + 1) for i, c in enumerate(offers[:limit]))
-
-
-def handle(message, owner, known, blocked):
-    """Returns the reply text for one message (None = no reply)."""
-    chat = message.get('chat', {})
-    if chat.get('type') != 'private':
-        return None
-    if str(chat.get('id')) != owner:
-        return 'Это личный бот, он отвечает только владельцу.'
-    text = (message.get('text') or '').strip()
-    key = report_id(message, owner, known)
-    if key:
-        if key in blocked:
-            return 'Эта акция уже убрана.'
-        blocked.add(key)
-        return 'Принято. Убираю эту акцию из каталога и рассылки. Другие предложения сервиса останутся.'
-    if text.startswith('/start bad_'):
-        return 'Не нашёл эту акцию — возможно, она уже пропала из каталога.'
-    cmd = text.split()[0].split('@')[0].lower() if text else ''
-    if cmd == '/list':
-        return list_text()
-    if cmd == '/status':
-        return status_text()
-    return HELP
-
-
-def bot():
-    owner = chat_id()
-    state = read(STATE, {'last': 0, 'sent': {}})
-    blocked = set(read(BLOCKED, []))
-    known = set(state.get('sent', {})) | {x['id'] for x in read(CAT, {'offers': []}).get('offers', [])} | blocked
-    args = dict(timeout=0, limit=100, allowed_updates=['message'])
-    if state.get('tg_offset'):
-        args['offset'] = state['tg_offset']
-    updates = telegram('getUpdates', **args)
-    before = len(blocked)
-    for u in sorted(updates, key=lambda u: u['update_id']):
-        msg = u.get('message') or {}
-        reply = handle(msg, owner, known, blocked)
-        if reply:
-            try:
-                telegram('sendMessage', chat_id=msg['chat']['id'], text=reply, parse_mode='HTML',
-                         disable_web_page_preview='true', disable_notification='true')
-            except TelegramError as e:
-                warn('reply failed: ' + str(e))
-        state['tg_offset'] = u['update_id'] + 1  # the next getUpdates call confirms these
-    if len(blocked) != before:
-        write(BLOCKED, sorted(blocked))
-        cat = read(CAT, None)
-        if cat:
-            cat['offers'] = [c for c in cat.get('offers', []) if c['id'] not in blocked]
-            write(CAT, cat)
-    write(STATE, state)
-    print('Bot: updates=%d newly_blocked=%d' % (len(updates), len(blocked) - before))
+def digest_message(cards):
+    lines = ['<b>' + ('Новая акция' if len(cards) == 1 else 'Новые акции') + '</b>', '']
+    for i, c in enumerate(cards, 1):
+        lines.append(f"{i}. <b>{esc(c['product'])}</b> — {esc(c['benefit'])}\n{facts(c)}")
+        lines.append('')
+    rows = [[{'text': str(i), 'callback_data': f"d:{short(c['id'])}:h"} for i, c in enumerate(cards, 1)],
+            [{'text': 'Открыть каталог', 'web_app': {'url': SITE}}]]
+    return '\n'.join(lines).strip(), {'inline_keyboard': rows}
 
 
 def menu():
@@ -237,9 +199,10 @@ def menu():
     button = dict(type='web_app', text='Каталог', web_app={'url': SITE})
     if telegram('getChatMenuButton', chat_id=chat) != button:
         telegram('setChatMenuButton', chat_id=chat, menu_button=button)
-    telegram('setMyCommands', commands=[{'command': 'list', 'description': 'Лучшие предложения сейчас'},
-                                        {'command': 'status', 'description': 'Последняя проверка'},
-                                        {'command': 'help', 'description': 'Справка'}])
+    telegram('setMyCommands', commands=[{'command': 'start', 'description': 'Главное меню'},
+                                        {'command': 'list', 'description': 'Лучшие предложения'},
+                                        {'command': 'new', 'description': 'Новые за три дня'},
+                                        {'command': 'settings', 'description': 'Настройки'}])
     print('Menu button and commands set')
 
 
@@ -261,18 +224,24 @@ def notify():
     state.setdefault('sent', {})
     offers = read(CAT, {'offers': []}).get('offers', [])
     cards = select(offers, state, now)
-    if cards:
-        text = '<b>Новые акции</b>\n\n' + '\n\n'.join(offer_line(c) for c in cards)
-        send(text)
+    if cards and state.get('prefs', {}).get('notify', True):
+        text, markup = digest_message(cards)
+        telegram('sendMessage', chat_id=chat_id(), text=text, parse_mode='HTML', reply_markup=markup,
+                 disable_notification=True, link_preview_options={'is_disabled': True})
         state['last'] = now
-        state['sent'].update({c['id']: now for c in cards})
+        print('Digest:', len(cards), 'new offers sent')
+    else:
+        print('Digest: nothing to send' if not cards else 'Digest: notifications are off')
+    state['sent'].update({c['id']: now for c in cards})
     state['sent'] = prune_sent(state['sent'], {c['id'] for c in offers}, now)
     write(STATE, state)
-    print('Digest:', len(cards), 'new offers sent' if cards else '- nothing new')
 
 
 def status():
-    send(status_text())
+    data = read(CAT, {'offers': []})
+    n = sum(1 for c in data.get('offers', []) if c.get('free'))
+    telegram('sendMessage', chat_id=chat_id(), parse_mode='HTML', disable_notification=True,
+             text=f'Радар обновлён. Бесплатных предложений: {n}.\nНажмите /start, чтобы открыть меню.')
     print('Status sent')
 
 
@@ -283,11 +252,11 @@ def main(cmd):
         finally:
             ensure_catalog()
         return
-    fn = {'bot': bot, 'reports': bot, 'menu': menu, 'notify': notify, 'status': status}[cmd]
+    fn = {'sync': sync, 'menu': menu, 'notify': notify, 'status': status}[cmd]
     try:
         fn()
     except TelegramError as e:
-        warn(f'Telegram step "{cmd}" failed: {e}')
+        warn(f'step "{cmd}" failed: {e}')
 
 
 if __name__ == '__main__':

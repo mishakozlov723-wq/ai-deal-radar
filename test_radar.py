@@ -106,25 +106,21 @@ class Sources(unittest.TestCase):
 
 
 class Bot(unittest.TestCase):
-    def test_owner_report(self):
-        from cloud import report_id
-        k = 'a' * 64
-        msg = {'chat': {'type': 'private', 'id': 9}, 'from': {'id': 9}, 'text': '/start bad_' + k[:32]}
-        self.assertEqual(report_id(msg, '9', {k}), k)
-        self.assertIsNone(report_id(msg, '8', {k}))
-        self.assertIsNone(report_id(msg, '9', {k, k[:32] + 'b' * 32}))
+    def test_digest_message(self):
+        from cloud import digest_message
+        c = find('$5 in free credits for Claude Opus 5.5, no credit card required')[0]
+        text, markup = digest_message([c])
+        self.assertIn('Новая акция', text)
+        self.assertIn('без карты', text)
+        buttons = [b for row in markup['inline_keyboard'] for b in row]
+        self.assertEqual(buttons[0]['callback_data'], 'd:' + c['id'][:16] + ':h')
+        self.assertTrue(all(len(b.get('callback_data', '').encode()) <= 64 for b in buttons))
+        self.assertTrue(any('web_app' in b for b in buttons))
 
-    def test_commands(self):
-        from cloud import handle
-        k = 'c' * 64
-        blocked = set()
-        own = lambda text: {'chat': {'type': 'private', 'id': 9}, 'from': {'id': 9}, 'text': text}
-        self.assertIn('Принято', handle(own('/start bad_' + k[:32]), '9', {k}, blocked))
-        self.assertEqual(blocked, {k})
-        self.assertIn('уже убрана', handle(own('/start bad_' + k[:32]), '9', {k}, blocked))
-        self.assertIn('/list', handle(own('/start'), '9', set(), blocked))
-        self.assertIn('личный', handle({'chat': {'type': 'private', 'id': 5}, 'from': {'id': 5}, 'text': '/start'}, '9', set(), blocked))
-        self.assertIsNone(handle({'chat': {'type': 'group', 'id': -1}, 'text': '/start'}, '9', set(), blocked))
+    def test_sync_secret_matches_worker(self):
+        from cloud import sync_secret
+        import hashlib
+        self.assertEqual(sync_secret('t'), hashlib.sha256(b'sync:t').hexdigest())
 
     def test_digest_selection(self):
         cards = [dict(id=str(i), expires=None, score=60) for i in range(7)]
@@ -140,6 +136,58 @@ class Bot(unittest.TestCase):
         now = 100 * DAY
         sent = {'old': now - KEEP_SENT - 1, 'recent': now - DAY, 'old_live': now - KEEP_SENT - 1}
         self.assertEqual(prune_sent(sent, {'old_live'}, now), {'recent': now - DAY, 'old_live': now - KEEP_SENT - 1})
+
+    def test_context_not_published(self):
+        from cloud import present
+        c = find('$5 in free credits for Claude Opus 5.5')[0]
+        self.assertIn('context', c)
+        self.assertNotIn('context', present(c))
+
+
+class LLM(unittest.TestCase):
+    def setUp(self):
+        import llm, tempfile, pathlib
+        self.llm = llm
+        self.tmp = tempfile.TemporaryDirectory()
+        self.old = llm.CACHE
+        llm.CACHE = pathlib.Path(self.tmp.name) / 'llm.json'
+
+    def tearDown(self):
+        self.llm.CACHE = self.old
+        self.tmp.cleanup()
+
+    def test_parse(self):
+        self.assertEqual(self.llm.parse('text {"is_offer": true, "confidence": 1} tail')['is_offer'], True)
+        self.assertIsNone(self.llm.parse('no json'))
+        self.assertIsNone(self.llm.parse('{"foo": 1}'))
+
+    def test_apply(self):
+        c = find('$5 in free credits for Claude Opus 5.5')[0]
+        self.assertIsNone(self.llm.apply(c, {'is_offer': False, 'confidence': 0.9}))
+        self.assertIsNone(self.llm.apply(c, {'is_offer': True, 'model_ok': False, 'confidence': 0.8}))
+        self.assertEqual(self.llm.apply(c, {'is_offer': False, 'confidence': 0.3})['id'], c['id'])  # unsure: keep
+        v = {'is_offer': True, 'model_ok': True, 'needs_payment': True, 'no_card': False, 'benefit_ru': '5 $ на баланс',
+             'note_ru': 'Бонус начисляют после пополнения на 5 $.', 'expires': '2026-12-31', 'confidence': 0.9}
+        out = self.llm.apply(c, v)
+        self.assertEqual((out['needs_payment'], out['benefit'], out['ai']), (True, '5 $ на баланс', 0.9))
+        self.assertEqual(out['ai_note'], 'Бонус начисляют после пополнения на 5 $.')
+        self.assertTrue(out['expires'] > NOW)
+
+    def test_judge_uses_cache_and_budget(self):
+        calls = []
+        def fake(card, key, model='m', strict=True):
+            calls.append(card['id'])
+            return {'is_offer': card['product'] != 'Claude Opus 6', 'model_ok': True, 'confidence': 0.9}
+        self.llm.ask, real = fake, self.llm.ask
+        try:
+            cards = find('$5 in free credits for Claude Opus 5.5') + find('$7 in free credits for Claude Opus 6')
+            kept = self.llm.judge(cards, NOW, key='k', sleep=lambda s: None)
+            self.assertEqual([c['product'] for c in kept], ['Claude Opus 5.5'])
+            self.llm.judge(cards, NOW + 60, key='k', sleep=lambda s: None)
+            self.assertEqual(len(calls), 2)  # second run answered from cache
+            self.assertEqual(self.llm.judge(cards, NOW, key=None), cards)  # no key: untouched
+        finally:
+            self.llm.ask = real
 
 
 if __name__ == '__main__':

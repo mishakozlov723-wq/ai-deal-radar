@@ -156,6 +156,11 @@ def needs_payment(text):
     return bool(PAY.search(NO_PAY.sub(' ', text or '')))
 
 
+def plural(n, one, few, many):
+    m10, m100 = n % 10, n % 100
+    return one if m10 == 1 and m100 != 11 else few if 2 <= m10 <= 4 and not 12 <= m100 <= 14 else many
+
+
 def _num(s):
     s = s.replace(',', '')
     return s[:-3] if s.endswith('.00') else s
@@ -172,8 +177,9 @@ def benefit_text(kind, b):
     if kind == 'trial':
         n, unit = int(b[1]), b[2].lower()
         days = n / 24 if unit == 'hour' else n * {'day': 1, 'week': 7, 'month': 30}[unit]
-        label = {'hour': 'ч.', 'day': 'дн.', 'week': 'нед.', 'month': 'мес.'}[unit]
-        return f'Бесплатно {n} {label}', days
+        forms = {'hour': ('час', 'часа', 'часов'), 'day': ('день', 'дня', 'дней'),
+                 'week': ('неделю', 'недели', 'недель'), 'month': ('месяц', 'месяца', 'месяцев')}[unit]
+        return f'Бесплатно {n} {plural(n, *forms)}', days
     if kind == 'promo':
         return 'Промокод ' + b[1], None
     return 'Бесплатный доступ', None
@@ -230,7 +236,8 @@ def _make(t, m_span, b_span, kind, b, name, fam, url, site, now, stamp, source, 
                 code=code, url=url, domain=urlsplit(url).hostname, site=site, source=source or url,
                 stamp=int(stamp) if stamp else None, found=int(now), expires=expires, trial_days=trial_days,
                 needs_payment=pay, no_card=no_card, launch=launch, score=int(score),
-                snippet=_snippet(t, min(m_span[0], b_span[0]), max(m_span[1], b_span[1])))
+                snippet=_snippet(t, min(m_span[0], b_span[0]), max(m_span[1], b_span[1])),
+                context=' '.join(t[max(0, lo - 200):hi + 200].split())[:1400])
 
 
 def find(text, url, site, now, stamp=None, source=None):

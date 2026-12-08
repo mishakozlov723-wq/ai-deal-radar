@@ -5,43 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta name="referrer" content="no-referrer">
-  <title>Радар акций Opus и Astra</title>
-  <link rel="stylesheet" href="./style.css?v=4">
+  <title>Радар акций</title>
+  <link rel="stylesheet" href="./style.css?v=5">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="./app.js?v=4" defer></script>
+  <script src="./app.js?v=5" defer></script>
 </head>
 <body>
   <main class="shell">
     <header class="topbar">
-      <div class="brand"><span class="brand-mark" aria-hidden="true">◎</span><div><b>Радар акций</b><small>Claude Opus 5.5+ · GPT Astra 6.2+</small></div></div>
-      <button class="icon-btn" id="refresh" type="button" aria-label="Перезагрузить каталог" title="Перезагрузить">↻</button>
+      <div class="brand">
+        <b>Радар акций</b>
+        <small>Claude Opus 5.5+ · GPT Astra 6.2+</small>
+      </div>
+      <button class="icon-btn" id="refresh" type="button" aria-label="Обновить" title="Обновить">↻</button>
     </header>
 
-    <section class="filters" aria-label="Фильтры">
-      <div class="seg" role="group" aria-label="Модель">
-        <button type="button" class="is-active" data-model="all" aria-pressed="true">Все модели</button>
-        <button type="button" data-model="opus" aria-pressed="false">Opus</button>
-        <button type="button" data-model="astra" aria-pressed="false">Astra</button>
-      </div>
-      <div class="tabs" role="group" aria-label="Тип предложения">
-        <button type="button" class="tab is-active" data-kind="all" aria-pressed="true">Все</button>
-        <button type="button" class="tab" data-kind="credits" aria-pressed="false">Кредиты</button>
-        <button type="button" class="tab" data-kind="trial" aria-pressed="false">Триалы</button>
-        <button type="button" class="tab" data-kind="tokens" aria-pressed="false">Токены</button>
-        <button type="button" class="tab" data-kind="promo" aria-pressed="false">Промокоды</button>
-        <button type="button" class="tab" data-kind="free" aria-pressed="false">Бесплатно</button>
-      </div>
-      <label class="switch"><input type="checkbox" id="only-free" checked> <span>Только без оплаты</span></label>
-    </section>
+    <div class="seg" role="group" aria-label="Модель">
+      <button type="button" class="is-active" data-model="all" aria-pressed="true">Все</button>
+      <button type="button" data-model="opus" aria-pressed="false">Opus</button>
+      <button type="button" data-model="astra" aria-pressed="false">Astra</button>
+    </div>
+    <div class="tabs" id="kinds" role="group" aria-label="Тип предложения"></div>
 
-    <p class="count" id="count" aria-live="polite">Загрузка…</p>
+    <p class="count" id="count" aria-live="polite"></p>
     <div id="offers" class="offers" aria-live="polite" aria-busy="true"></div>
     <div id="status" class="status" role="status" hidden></div>
 
-    <footer class="foot">
-      <p id="updated"></p>
-      <p>Бот проверяет источники примерно раз в час и присылает новые бесплатные находки в чат. Условия взяты со страниц сервисов, активацию бот не проверяет.</p>
-    </footer>
+    <footer class="foot"><p id="updated"></p></footer>
   </main>
   <div class="toast" id="toast" role="status" hidden></div>
 </body>

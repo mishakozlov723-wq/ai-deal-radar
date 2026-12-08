@@ -3,11 +3,15 @@ on:
   workflow_dispatch:
     inputs:
       send_status:
-        description: Send a status message to the owner chat
+        description: Send a short status message to the owner chat
         type: boolean
         default: false
   schedule:
     - cron: '7,22,37,52 * * * *'
+  # Code changes go live right away (pushes made by this workflow itself do not trigger it).
+  push:
+    branches: [main]
+    paths: ['*.py', 'docs/**', 'overrides.json', '.github/workflows/radar.yml']
 permissions:
   contents: write
   pages: write
@@ -33,19 +37,20 @@ jobs:
             scout.json
             watch.json
             providers.json
+            llm.json
             docs/catalog.json
           key: radar-state-${{ github.run_id }}
           restore-keys: radar-state-
       - run: python3 -m unittest -v
-      # Owner commands and "offer does not work" reports. Telegram errors only warn.
-      - run: python3 cloud.py bot
+      # Hidden offers and settings live in the bot (Cloudflare Worker).
+      - run: python3 cloud.py sync
         continue-on-error: true
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          RADAR_CHAT_ID: ${{ secrets.RADAR_CHAT_ID }}
       - run: python3 -W ignore cloud.py collect
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
         with:
           path: docs
@@ -66,6 +71,7 @@ jobs:
             scout.json
             watch.json
             providers.json
+            llm.json
             docs/catalog.json
           key: radar-state-${{ github.run_id }}
       - name: Remember deliveries and reports
