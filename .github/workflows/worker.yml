@@ -1,0 +1,99 @@
+name: Bot worker
+# Tests and deploys worker/index.js to Cloudflare, then points the Telegram webhook at it.
+on:
+  push:
+    branches: [main]
+    paths: ['worker/**', '.github/workflows/worker.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: worker
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NAME: ai-deal-radar
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      OWNER: ${{ secrets.RADAR_CHAT_ID }}
+      SITE: https://mishakozlov723-wq.github.io/ai-deal-radar/
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Test
+        run: node worker/test.mjs
+      - name: Check secrets
+        run: |
+          for v in CF_TOKEN CF_ACCOUNT TG_TOKEN OWNER; do [ -n "${!v}" ] || { echo "::error::secret for $v is missing"; exit 1; }; done
+      - name: KV namespace
+        id: kv
+        run: |
+          base="https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/storage/kv/namespaces"
+          id=$(curl -sS -H "Authorization: Bearer $CF_TOKEN" "$base?per_page=100" | jq -r '.result[]? | select(.title=="ai-deal-radar") | .id' | head -1)
+          if [ -z "$id" ]; then
+            r=$(curl -sS -X POST -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' -d '{"title":"ai-deal-radar"}' "$base")
+            echo "$r" | jq -c '{success, errors}'
+            id=$(echo "$r" | jq -r '.result.id // empty')
+          fi
+          [ -n "$id" ] || { echo "::error::could not get KV namespace"; exit 1; }
+          echo "KV namespace ready"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+      - name: Upload worker
+        env:
+          KV_ID: ${{ steps.kv.outputs.id }}
+        run: |
+          umask 077
+          jq -n '{main_module: "index.js", compatibility_date: "2024-11-01",
+            bindings: [
+              {type: "kv_namespace", name: "KV", namespace_id: env.KV_ID},
+              {type: "secret_text", name: "TELEGRAM_BOT_TOKEN", text: env.TG_TOKEN},
+              {type: "plain_text", name: "OWNER_ID", text: env.OWNER},
+              {type: "plain_text", name: "CATALOG_URL", text: (env.SITE + "catalog.json")},
+              {type: "plain_text", name: "APP_URL", text: env.SITE}
+            ]}' > "$RUNNER_TEMP/meta.json"
+          r=$(curl -sS -X PUT -H "Authorization: Bearer $CF_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/$NAME" \
+            -F "metadata=<$RUNNER_TEMP/meta.json;type=application/json" \
+            -F "index.js=@worker/index.js;type=application/javascript+module")
+          rm -f "$RUNNER_TEMP/meta.json"
+          echo "$r" | jq -c '{success, errors: [.errors[]? | .message]}'
+          [ "$(echo "$r" | jq -r .success)" = true ] || { echo "::error::worker upload failed"; exit 1; }
+          curl -sS -X POST -H "Authorization: Bearer $CF_TOKEN" -H 'Content-Type: application/json' \
+            -d '{"enabled":true,"previews_enabled":false}' \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/$NAME/subdomain" | jq -c '{workers_dev: .success, errors: [.errors[]? | .message]}'
+      - name: Wait until live
+        id: url
+        run: |
+          sub=$(curl -sS -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/subdomain" | jq -r '.result.subdomain')
+          url="https://$NAME.$sub.workers.dev"
+          echo "Worker: $url"
+          for i in $(seq 1 30); do
+            curl -fsS "$url/health" >/dev/null 2>&1 && { echo "live after ~$((i * 3))s"; echo "url=$url" >> "$GITHUB_OUTPUT"; exit 0; }
+            sleep 3
+          done
+          echo "::error::worker did not come up at $url"; exit 1
+      - name: Connect Telegram
+        env:
+          URL: ${{ steps.url.outputs.url }}
+        run: |
+          secret=$(printf 'webhook:%s' "$TG_TOKEN" | sha256sum | cut -c1-48)
+          tg() { curl -sS -H 'Content-Type: application/json' -d "$2" "https://api.telegram.org/bot$TG_TOKEN/$1"; }
+          tg setWebhook "$(jq -n --arg u "$URL/tg" --arg s "$secret" '{url: $u, secret_token: $s, allowed_updates: ["message","callback_query"], max_connections: 10}')" | jq -c '{setWebhook: .ok, description}'
+          tg setChatMenuButton "$(jq -n --arg c "$OWNER" --arg s "$SITE" '{chat_id: $c, menu_button: {type: "web_app", text: "Каталог", web_app: {url: $s}}}')" | jq -c '{menuButton: .ok}'
+          tg setMyCommands '{"commands":[{"command":"start","description":"Главное меню"},{"command":"list","description":"Лучшие предложения"},{"command":"new","description":"Новые за три дня"},{"command":"settings","description":"Настройки"}]}' | jq -c '{commands: .ok}'
+          info=$(tg getWebhookInfo '{}')
+          echo "$info" | jq -c '{url: .result.url, pending: .result.pending_update_count, last_error: .result.last_error_message}'
+          [ "$(echo "$info" | jq -r .result.url)" = "$URL/tg" ] || { echo "::error::webhook not set"; exit 1; }
+      - name: Smoke test
+        env:
+          URL: ${{ steps.url.outputs.url }}
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -d '{}' "$URL/tg")
+          [ "$code" = 401 ] && echo "webhook rejects unsigned requests: ok" || { echo "::error::expected 401, got $code"; exit 1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Authorization: Bearer nope' -d '{}' "$URL/api/sync")
+          [ "$code" = 401 ] && echo "sync rejects wrong key: ok" || { echo "::error::expected 401, got $code"; exit 1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://mishakozlov723-wq.github.io' -d '{"initData":""}' "$URL/api/state")
+          [ "$code" = 403 ] && echo "mini app API requires Telegram auth: ok" || { echo "::error::expected 403, got $code"; exit 1; }
