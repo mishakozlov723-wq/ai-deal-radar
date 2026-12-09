@@ -20,7 +20,7 @@ from urllib.parse import urlencode, urlsplit, urlunsplit
 from net import fetch, hostname, page, reader
 
 ROOT = Path(__file__).resolve().parent
-VERSION = 2
+VERSION = 3
 SITES_PER_RUN = 60
 MAX_SITES = 2500
 MAX_PAGES = 10       # pages read per site

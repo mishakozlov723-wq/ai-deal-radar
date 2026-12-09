@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 from net import fetch, hostname, page
 
 ROOT = Path(__file__).resolve().parent
-VERSION = 2
+VERSION = 3
 LITELLM_EVERY = 6 * 3600
 PAGES_PER_RUN = 60
 KEEP = 7 * 86400
