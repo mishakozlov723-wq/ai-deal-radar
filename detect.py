@@ -391,7 +391,7 @@ FREE_HINT = re.compile(
 PLAN_HINT = re.compile(
     r'(?i)\b(?:max|pro|plus|premium|ultra|business|team|enterprise|starter)[\s-]*(?:plan|tarif|tier|subscription|abo)\b'
     r'|\breserved for\b|\bvorbehalten\b|\bincluded in\b|\bin (?:all|every) plans?\b|\bin allen tarifen\b')
-WINDOW_MAX = 900
+WINDOW_MAX = 700
 
 
 def site_evidence(pages):
@@ -409,7 +409,7 @@ def site_evidence(pages):
     return targets, weak, free
 
 
-def condense(pages, limit=6500, pad=200):
+def condense(pages, limit=4200, pad=160):
     """Text windows around target models, free hints and plan rules of all pages, most useful
     first, at most `limit` characters, printed in page order."""
     texts = [(u, normalize(txt)) for u, txt in pages.items()]

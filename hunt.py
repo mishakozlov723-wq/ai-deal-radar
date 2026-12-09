@@ -39,6 +39,8 @@ QUERIES = [
     '"GPT-6.2 Astra" kostenlos testen', 'KI Workspace "Claude Opus" kostenlos',
     'site:reddit.com/r/ClaudeAI "Opus 5.5" free OR trial OR credits', 'site:reddit.com/r/LocalLLaMA "Opus 5.5" OR "Astra 6.2" free credits',
     'site:linux.do "Opus 5.5" 免费 OR 公益', 'site:linux.do "Astra 6.2" 免费 OR 额度',
+    'site:x.com "Opus 5.5" free OR credits OR trial', 'site:x.com "Astra 6.2" free OR credits OR trial',
+    'site:producthunt.com "Claude Opus" OR "GPT-6.2" free OR trial', 'site:producthunt.com "AI workspace" "free credits" OR "free trial"',
     '"Opus 5.5" бесплатно', '"Claude Opus 5.5" пробный период без карты', '"Astra 6.2" бесплатно', 'нейросети "Opus 5.5" без оплаты',
     '"Opus 5.5" 免费试用', '"Opus 5.5" 免费额度', '"Astra 6.2" 免费', '"Claude Opus 5.5" 公益站',
     't.me "Opus 5.5" бесплатно', 't.me "Opus 5.5" 免费',
@@ -72,6 +74,8 @@ NOISE = ('duckduckgo.com', 'bing.com', 'bing.net', 'microsoft.com', 'msn.com', '
          'futurepedia.io', 't.me', 'telegram.me', 'reddit.com', 'redd.it', 'linux.do', 'v2ex.com', 'wikipedia.org',
          'apps.apple.com', 'play.google.com', 'googletagmanager.com', 'google-analytics.com',
          'zhihu.com', 'csdn.net', 'juejin.cn', 'vc.ru', 'telegra.ph')
+# Discussion/launch hosts: never scouted as product sites, but their search snippets are kept as rows.
+DISCUSSION_HOSTS = ('reddit.com', 'linux.do', 'x.com', 'twitter.com', 'producthunt.com')
 CHALLENGE = re.compile(r'(?i)anomaly-modal|cf-chl-|<title>\s*just a moment|unusual traffic from your computer|are you a robot|/captcha/')
 TARGET_HINT = re.compile(r'(?i)\bopus\b|\bastra\b')
 BLOCK_SPLIT = re.compile(r'<div class="result results_links|<li class="b_algo"|<li class="results-standard__item|<li class="r\b', re.I)
@@ -160,6 +164,15 @@ def site_of(url):
     return h if valid_host(h) else None
 
 
+def discussion_url(url):
+    u = url.rstrip('.,;:')
+    h = hostname(u)
+    if not h:
+        return False
+    h = h.removeprefix('www.')
+    return any(h == d or h.endswith('.' + d) for d in DISCUSSION_HOSTS) and bool(urlsplit(u).path.strip('/'))
+
+
 def parse_results(text):
     """[(url, snippet)] from a search engine or catalog page; snippet is '' when the page has
     no recognizable result blocks (e.g. Jina markdown)."""
@@ -167,7 +180,8 @@ def parse_results(text):
     items, seen = [], set()
     if len(blocks) > 1:
         for b in blocks[1:]:
-            urls = [u for u in result_links(b) if site_of(u)]
+            links = result_links(b)
+            urls = [u for u in links if site_of(u)] or [u for u in links if discussion_url(u)]
             if urls and urls[0] not in seen:
                 seen.add(urls[0])
                 items.append((urls[0].rstrip('.,;:'), clean(b)[:700]))
@@ -400,10 +414,11 @@ def gather(now, rows):
                 st['snowball'] = (st['snowball'] + [snow])[-500:]
             for u, snippet in items:
                 h = site_of(u)
-                sites.append((h, ('snowball:' + snow if snow else 'search: ' + q)[:300], False, u))
+                if h:
+                    sites.append((h, ('snowball:' + snow if snow else 'search: ' + q)[:300], False, u))
                 if snippet:
-                    out_rows.append((snippet, None, u, h))
-                if urlsplit(u).path.strip('/') and TARGET_HINT.search(snippet or q):
+                    out_rows.append((snippet, None, u, h or (hostname(u) or '').removeprefix('www.')))
+                if h and urlsplit(u).path.strip('/') and TARGET_HINT.search(snippet or q):
                     articles.append(u)
         for f in c_jobs:
             name, url, text, items = f.result()

@@ -285,9 +285,12 @@ class Hunt(unittest.TestCase):
         self.assertIn('free for 7 days', items[0][1])
         self.assertEqual([u for u, _ in parse_results('[a](https://deskai.io/x) [b](https://duckduckgo.com/y)')], ['https://deskai.io/x'])
         for bad in ('https://duckduckgo.com/', 'https://t.me/x', 'https://cdn.cloudflare.com/a', 'https://localhost/',
-                    'https://zhuanlan.zhihu.com/p/123'):
+                    'https://zhuanlan.zhihu.com/p/123', 'https://x.com/user/status/1', 'https://www.producthunt.com/posts/demo'):
             self.assertIsNone(site_of(bad), bad)
         self.assertEqual(site_of('https://www.deskai.io/a'), 'deskai.io')
+        disc = ('<li class="b_algo"><a href="https://x.com/ai/status/123">Launch</a> Get $10 free credits for Opus 5.5 at newai.io</li>'
+                '<li class="b_algo"><a href="https://www.producthunt.com/posts/newai">NewAI</a> Free trial for Claude Opus 5.5</li>')
+        self.assertEqual([u for u, _ in parse_results(disc)], ['https://x.com/ai/status/123', 'https://www.producthunt.com/posts/newai'])
 
     def test_channels(self):
         from hunt import channel_rows, channels_in
