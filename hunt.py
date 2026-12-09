@@ -59,6 +59,11 @@ REDDIT = [
     'https://www.reddit.com/search.json?q=' + quote('"Opus 5.5" OR "Astra 6.2"') + '&sort=new&t=week&limit=50',
     'https://www.reddit.com/r/ClaudeAI/search.json?q=' + quote('free OR trial OR credits') + '&restrict_sr=1&sort=new&t=week&limit=50',
 ]
+ARCTIC_REDDIT = [
+    (sub, q) for sub in ('ClaudeAI', 'LocalLLaMA', 'OpenAI', 'ChatGPT', 'vibecoding', 'AI_Agents', 'Anthropic', 'cursor')
+    for q in ('free', 'credits', 'trial', 'opus', 'astra')
+]
+ARCTIC_PER_RUN = 4
 LINUXDO = ['https://linux.do/search.json?q=' + quote(q) for q in ('Opus 5.5', 'Astra 6.2')]
 V2EX = ['https://www.v2ex.com/api/topics/latest.json', 'https://www.v2ex.com/api/topics/hot.json']
 # Hosts that are never the product: search engines, CDNs, stores, the reader itself.
@@ -196,6 +201,22 @@ def reddit_rows(text, now):
     return rows
 
 
+def arctic_rows(text, now):
+    """Fresh Reddit posts from Arctic Shift API (unblocked on GitHub Actions)."""
+    rows = []
+    for d in json.loads(text).get('data') or []:
+        if not isinstance(d, dict):
+            continue
+        stamp = d.get('created_utc')
+        if not isinstance(stamp, (int, float)) or not 0 <= now - stamp <= FRESH or not d.get('permalink'):
+            continue
+        body = clean(d.get('title')) + '.\n' + clean(d.get('selftext'))[:8000]
+        if hostname(d.get('url')) and 'reddit.com' not in d['url']:
+            body += '\nLLM link: ' + d['url']
+        rows.append((body, float(stamp), 'https://www.reddit.com' + d['permalink'], 'reddit.com/r/' + str(d.get('subreddit', ''))))
+    return rows
+
+
 def discourse_rows(text, now, base='https://linux.do'):
     data = json.loads(text)
     topics = {t.get('id'): t for t in data.get('topics', []) if isinstance(t, dict)}
@@ -264,6 +285,7 @@ def load_state():
     except (OSError, ValueError):
         st = {}
     st.setdefault('cursor', 0)
+    st.setdefault('reddit_cursor', 0)
     st.setdefault('channels', {})
     st.setdefault('snowball', [])
     return st
@@ -341,13 +363,33 @@ def gather(now, rows):
             _count(source, 'unparsed')
             return []
 
-    # Direct Reddit/linux.do JSON APIs block GitHub and Cloudflare IPs; they are searched via Bing/DDG site: queries above.
+    # Direct reddit.com/linux.do JSON APIs block datacenter IPs; Reddit is pulled live via Arctic Shift
+    # (gentle sequential rotation) + Bing/DDG site: queries above.
     feeds = [('v2ex', u, lambda t: v2ex_rows(t, now)) for u in V2EX]
+    rc = int(st.get('reddit_cursor', 0)) % len(ARCTIC_REDDIT)
+    arctic_batch = [ARCTIC_REDDIT[(rc + i) % len(ARCTIC_REDDIT)] for i in range(ARCTIC_PER_RUN)]
+    st['reddit_cursor'] = (rc + ARCTIC_PER_RUN) % len(ARCTIC_REDDIT)
+
+    def fetch_arctic():
+        import time as _time
+        got = []
+        for idx, (sub, q) in enumerate(arctic_batch):
+            if idx:
+                _time.sleep(0.8)
+            u = f'https://arctic-shift.photon-reddit.com/api/posts/search?subreddit={quote(sub)}&title={quote(q)}&limit=15&sort=desc'
+            try:
+                raw = fetch(u, 2_000_000, 12).decode('utf-8', 'replace')
+                got.extend(arctic_rows(raw, now))
+                _count('reddit', 'direct')
+            except (OSError, ValueError, TypeError):
+                _count('reddit', 'blocked')
+        return got
     articles = []
     with cf.ThreadPoolExecutor(8) as pool:
         s_jobs = [pool.submit(search, j) for j in jobs]
         c_jobs = [pool.submit(catalog, c) for c in CATALOGS]
         f_jobs = [(src, pool.submit(dated, src, u, fn)) for src, u, fn in feeds]
+        f_jobs.append(('reddit', pool.submit(fetch_arctic)))
         for f in s_jobs:
             (name, url, q, snow), text, items = f.result()
             src = 'search:' + name

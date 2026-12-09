@@ -306,7 +306,7 @@ class Hunt(unittest.TestCase):
         self.assertIn('LLM link: https://deskai.io/', text)
 
     def test_dated_forums(self):
-        from hunt import discourse_rows, reddit_rows, v2ex_rows
+        from hunt import arctic_rows, discourse_rows, reddit_rows, v2ex_rows
         r = json.dumps({'data': {'children': [
             {'data': {'title': 'Opus 5.5 free trial', 'selftext': 'found one', 'created_utc': NOW - 3600,
                       'permalink': '/r/ClaudeAI/comments/1/x/', 'url': 'https://deskai.io/', 'subreddit': 'ClaudeAI'}},
@@ -315,6 +315,14 @@ class Hunt(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0][2], 'https://www.reddit.com/r/ClaudeAI/comments/1/x/')
         self.assertIn('LLM link: https://deskai.io/', rows[0][0])
+        a = json.dumps({'data': [
+            {'title': 'Opus 5.5 free credits', 'selftext': 'no card', 'created_utc': NOW - 1800,
+             'permalink': '/r/vibecoding/comments/9/y/', 'url': 'https://newai.io/', 'subreddit': 'vibecoding'},
+            {'title': 'old', 'created_utc': NOW - 9 * 86400, 'permalink': '/r/x/3/'}]})
+        arows = arctic_rows(a, NOW)
+        self.assertEqual(len(arows), 1)
+        self.assertEqual(arows[0][2:], ('https://www.reddit.com/r/vibecoding/comments/9/y/', 'reddit.com/r/vibecoding'))
+        self.assertIn('LLM link: https://newai.io/', arows[0][0])
         d = json.dumps({'topics': [{'id': 7, 'title': 'Opus 5.5 免费试用'}],
                         'posts': [{'topic_id': 7, 'blurb': '注册即送', 'created_at': '2026-12-06T08:00:00.000Z'}]})
         self.assertEqual(discourse_rows(d, NOW)[0][2:], ('https://linux.do/t/topic/7', 'linux.do'))
