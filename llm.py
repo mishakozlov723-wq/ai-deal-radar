@@ -38,10 +38,11 @@ Return only a JSON object:
  "benefit_ru": string, "note_ru": string, "expires": "YYYY-MM-DD" or null, "confidence": number 0..1}
 
 Rules:
-- is_offer=false for price lists, paid plans, benchmarks, comparisons, news or tutorials without a free benefit, \
-contests/giveaways, and offers that ended.
+- is_offer=false for price lists, paid plans, benchmarks, comparisons, news, blog posts/guides about other services or workarounds, \
+contests/giveaways, tiny 1-2 message teasers, and offers that ended.
 - model_ok=false when the benefit clearly applies to other models or excludes the named model.
-- needs_payment=true when a deposit, top-up, purchase or paid subscription is required to receive the benefit.
+- needs_payment=true ONLY when an upfront payment, deposit, top-up, purchase or paid subscription is required before receiving the benefit; \
+needs_payment=false for a free trial that asks for a card without charging during the trial (set no_card=false in that case).
 - no_card=true only if the text says no card is required; false if a card is required; otherwise null.
 - benefit_ru: short Russian phrase, e.g. "10 $ бесплатных кредитов", "Бесплатно 7 дней", "1 млн бесплатных токенов". Max 60 chars.
 - note_ru: one short neutral Russian sentence with the key condition (who gets it, how). No marketing, no emojis. Max 140 chars.
@@ -62,9 +63,10 @@ Rules:
 facts from different pages: "the trial is the full Max plan" + "Opus is in the Max plan" means Opus is in the \
 trial; "all models in all plans" + a trial means every listed target model.
 - Leave out models reserved for paid plans that the free plan or trial does not include.
-- is_offer=false when no target model is usable for free, when the free part covers only other models, or for \
-demos on request, waitlists, contests and discounts on paid plans.
-- needs_payment=true when a payment, deposit or top-up is required before the benefit can be used.
+- is_offer=false when no target model is usable for free, when the free part covers only other models, for blog posts/guides about other services, \
+for tiny 1-2 message teasers, or for demos on request, waitlists, contests and discounts on paid plans.
+- needs_payment=true ONLY when an upfront payment, deposit or top-up is required before the benefit can be used; \
+needs_payment=false for a free trial that asks for a card without charging during the trial (set no_card=false in that case).
 - no_card=true only if the text says no card is needed; false if a card is required; otherwise null.
 - benefit_ru: short Russian phrase, e.g. "Бесплатно 7 дней", "5 $ бесплатных кредитов". Max 60 chars.
 - note_ru: one short neutral Russian sentence with the key condition (plan, limits). No marketing. Max 140 chars.
@@ -160,7 +162,7 @@ def judge(cards, now, key=None, sleep=time.sleep):
         return cards
     cache = _read()
     start = USAGE['tokens']
-    out, asked, stop = [], 0, False
+    out, asked, calls, stop = [], 0, 0, False
     for card in sorted(cards, key=lambda c: -c.get('score', 0)):
         if card.get('site_judged'):  # already a verdict on the whole site (sitecheck.py)
             out.append(card)
@@ -172,12 +174,13 @@ def judge(cards, now, key=None, sleep=time.sleep):
             out.append(dict(card, unverified=True))
             continue
         else:
+            asked += 1
             v = None
             for attempt in ((MODELS[0], True), (MODELS[0], False), (MODELS[1], False)):
                 try:
-                    if asked:
+                    if calls:
                         sleep(PAUSE)
-                    asked += 1
+                    calls += 1
                     v = ask(card, key, *attempt)
                     break
                 except HTTPError as e:

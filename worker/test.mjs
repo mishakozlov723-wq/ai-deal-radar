@@ -171,6 +171,11 @@ assert.equal((await api('/api/report', { initData: (await initData(OWNER)).repla
 assert.equal((await api('/api/state', { initData: await initData(OWNER, now - 30 * 86400) })).status, 403);
 r = await api('/api/state', { initData: await initData(OWNER) });
 assert.deepEqual(Object.keys((await r.json()).prefs).sort(), ['notify', 'paid']);
+kv.delete('blocked');
+SEED = ['8'.repeat(16)];
+r = await api('/api/state', { initData: await initData(OWNER) });
+assert.deepEqual((await r.json()).blocked, ['8'.repeat(16)], '/api/state falls back to git seed');
+SEED = [];
 assert.equal((await worker.fetch(new Request('https://w.example/api/report', { method: 'OPTIONS' }), env)).status, 204);
 
 // /add: the owner sends a site, the radar gets it with the next sync
@@ -195,6 +200,7 @@ await update(msg('/add other.example.org', '999'));
 assert.ok(!JSON.parse(kv.get('added')).some((x) => x.host === 'other.example.org'), 'strangers cannot add');
 s = await (await sync({}, await syncSecret(TOKEN))).json();
 assert.ok(s.added.includes('example.org'));
+assert.equal(typeof s.added_at['example.org'], 'number');
 
 // /api/fetch: allow-listed proxy for the radar
 const fetchApi = (body, auth) => worker.fetch(new Request('https://w.example/api/fetch', {

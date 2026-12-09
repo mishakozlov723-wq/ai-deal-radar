@@ -25,6 +25,7 @@ STATE = ROOT / 'digest.json'
 BLOCKED = ROOT / 'blocked.json'
 OVERRIDES = ROOT / 'overrides.json'
 ADDED = ROOT / 'added.json'   # sites the owner sent with /add (from the bot, rewritten every sync)
+ADDED_AT = ROOT / 'added_at.json'
 # Control sites: reported in every run summary, never seeded into any source list.
 PROBES = ('logicc.com',)
 SITE = 'https://mishakozlov723-wq.github.io/ai-deal-radar/'
@@ -93,6 +94,18 @@ def present(c, rules=()):
     return c
 
 
+def dedupe(offers):
+    """Keep the highest-ranked card per (site, product) so one site never spams duplicate cards."""
+    seen, out = set(), []
+    for c in offers:
+        key = ((c.get('site') or (c.get('domain') or '').removeprefix('www.')).lower(), c.get('product'))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(c)
+    return out
+
+
 def collect():
     now = int(time.time())
     from frontier import collect as frontier_collect
@@ -115,7 +128,8 @@ def collect():
         c = present(c, rules)
         c['found'] = min(c.get('found') or now, previous.get(c['id'], {}).get('found') or now)
         offers.append(c)
-    offers.sort(key=lambda c: (not c['free'], -c['score'], -(c.get('stamp') or c['found'])))
+    offers.sort(key=lambda c: (not c['free'], bool(c.get('unverified')), -c['score'], -(c.get('stamp') or c['found'])))
+    offers = dedupe(offers)
     sites = read(ROOT / 'scout.json', {}).get('sites', {})
     stats = dict(checked_sites=sum(s.get('last', 0) >= now - 3600 for s in sites.values()), known_sites=len(sites))
     write(CAT, dict(version=2, updated_at=now, api=WORKER, offers=offers, **stats))
@@ -203,7 +217,10 @@ def sync():
         raise TelegramError('bot sync rejected')
     blocked = sorted({short(b) for b in data.get('blocked', [])})
     write(BLOCKED, blocked)
-    write(ADDED, clean_added(data.get('added', [])))
+    added = clean_added(data.get('added', []))
+    write(ADDED, added)
+    raw_at = data.get('added_at') if isinstance(data.get('added_at'), dict) else {}
+    write(ADDED_AT, {h: int(raw_at[h]) for h in added if isinstance(raw_at.get(h), (int, float))})
     state = read(STATE, {'last': 0, 'sent': {}})
     state['prefs'] = data.get('prefs', {})
     state.pop('tg_offset', None)  # the bot now uses a webhook

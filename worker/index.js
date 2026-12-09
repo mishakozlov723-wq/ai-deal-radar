@@ -371,8 +371,10 @@ export default {
       const body = await req.json().catch(() => ({}));
       const state = await getState(env);
       if (state.blocked === null) state.blocked = await setBlocked(env, Array.isArray(body.seed) ? body.seed : []);
-      const added = ((await env.KV.get('added', 'json')) || []).map((x) => x && x.host).filter(Boolean);
-      return json({ ok: true, blocked: state.blocked, prefs: state.prefs, added });
+      const addedRows = (await env.KV.get('added', 'json')) || [];
+      const added = addedRows.map((x) => x && x.host).filter(Boolean);
+      const added_at = Object.fromEntries(addedRows.filter((x) => x && x.host && x.at).map((x) => [x.host, x.at]));
+      return json({ ok: true, blocked: state.blocked, prefs: state.prefs, added, added_at });
     }
 
     if (url.pathname === '/api/fetch' && req.method === 'POST') {
@@ -400,7 +402,8 @@ export default {
       if (!user || String(user.id) !== String(env.OWNER_ID)) return json({ ok: false, error: 'auth' }, 403, cors);
       if (url.pathname === '/api/state') {
         const s = await getState(env);
-        return json({ ok: true, blocked: s.blocked || [], prefs: s.prefs }, 200, cors);
+        const blocked = s.blocked ?? await seedList(env);
+        return json({ ok: true, blocked, prefs: s.prefs }, 200, cors);
       }
       if (url.pathname === '/api/report' && /^[0-9a-f]{16,64}$/.test(body.id || '')) {
         const blocked = await block(env, body.id, body.hide !== false);

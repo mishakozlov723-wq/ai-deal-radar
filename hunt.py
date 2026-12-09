@@ -27,6 +27,7 @@ from net import BROWSER_UA, clean, fetch, hostname, page, reader
 ROOT = Path(__file__).resolve().parent
 STATE = ROOT / 'hunt.json'
 ADDED = ROOT / 'added.json'
+ADDED_AT = ROOT / 'added_at.json'
 FRESH = 3 * 86400
 
 QUERIES = [
@@ -40,7 +41,6 @@ QUERIES = [
 ENGINES = [
     ('duckduckgo', 'https://html.duckduckgo.com/html/?q={}'),
     ('bing', 'https://www.bing.com/search?q={}&setlang=en&count=30'),
-    ('mojeek', 'https://www.mojeek.com/search?q={}'),
 ]
 QUERIES_PER_RUN = 6
 ARTICLES_PER_RUN = 8
@@ -48,8 +48,6 @@ SNOWBALL_PER_RUN = 2
 CHANNELS_PER_RUN = 8
 MAX_CHANNELS = 80
 CATALOGS = [
-    ('taaft', 'https://theresanaiforthat.com/s/claude+opus/'),
-    ('taaft', 'https://theresanaiforthat.com/s/all+ai+models/'),
     ('futurepedia', 'https://www.futurepedia.io/ai-tools/ai-chatbots'),
 ]
 REDDIT = [
@@ -62,7 +60,8 @@ V2EX = ['https://www.v2ex.com/api/topics/latest.json', 'https://www.v2ex.com/api
 NOISE = ('duckduckgo.com', 'bing.com', 'bing.net', 'microsoft.com', 'msn.com', 'live.com', 'mojeek.com', 'jina.ai',
          'w3.org', 'schema.org', 'gstatic.com', 'googleapis.com', 'cloudflare.com', 'theresanaiforthat.com',
          'futurepedia.io', 't.me', 'telegram.me', 'reddit.com', 'redd.it', 'linux.do', 'v2ex.com', 'wikipedia.org',
-         'apps.apple.com', 'play.google.com', 'googletagmanager.com', 'google-analytics.com')
+         'apps.apple.com', 'play.google.com', 'googletagmanager.com', 'google-analytics.com',
+         'zhihu.com', 'csdn.net', 'juejin.cn', 'vc.ru', 'telegra.ph')
 CHALLENGE = re.compile(r'(?i)anomaly-modal|cf-chl-|<title>\s*just a moment|unusual traffic from your computer|are you a robot|/captcha/')
 TARGET_HINT = re.compile(r'(?i)\bopus\b|\bastra\b')
 BLOCK_SPLIT = re.compile(r'<div class="result results_links|<li class="b_algo"|<li class="results-standard__item|<li class="r\b', re.I)
@@ -273,6 +272,14 @@ def added_sites():
     return [h for h in data if isinstance(h, str)] if isinstance(data, list) else []
 
 
+def added_times():
+    try:
+        data = json.loads(ADDED_AT.read_text(encoding='utf8'))
+    except (OSError, ValueError):
+        return {}
+    return {k: int(v) for k, v in data.items() if isinstance(k, str) and isinstance(v, (int, float))} if isinstance(data, dict) else {}
+
+
 def snowball_targets(st):
     try:
         offers = json.loads((ROOT / 'scout.json').read_text(encoding='utf8')).get('offers', {})
@@ -408,8 +415,9 @@ def gather(now, rows):
             _count('telegram', 'posts', len(got))
             out_rows.extend(got)
 
+    times = added_times()
     for h in added_sites():
-        sites.append((h, 'owner: /add', True, None))
+        sites.append((h, 'owner: /add', True, None, times.get(h, 0)))
     sites = [s for s in sites if s[0]]
     _count('total', 'sites', len({s[0] for s in sites}))
     _count('total', 'rows', len(out_rows))

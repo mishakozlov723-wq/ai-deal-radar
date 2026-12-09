@@ -11,6 +11,7 @@ Pages that are empty without JavaScript are read through Jina Reader (net.reader
 import concurrent.futures as cf
 import json
 import re
+import threading
 from collections import Counter
 from pathlib import Path
 from urllib.error import HTTPError
@@ -26,6 +27,7 @@ MAX_PAGES = 10       # pages read per site
 MAX_HINTS = 3        # pages found by search/catalogs, read before guessing
 KEEP = 7 * 86400
 STATS = Counter()    # this run, for the summary
+_STATS_LOCK = threading.Lock()
 
 LISTS = ['cheahjs/free-llm-api-resources', 'zukixa/cool-ai-stuff', 'LiLittleCat/awesome-free-chatgpt',
          'aishwaryanr/awesome-generative-ai-guide', 'ai-boost/awesome-ai-tools', 'public-apis/public-apis']
@@ -38,7 +40,10 @@ IGNORE = {'github.com', 'githubusercontent.com', 'github.io', 'githubassets.com'
           'monday.com', 'linear.app', 'stripe.com', 'resend.com', 'atlassian.com', 'substack.com', 'dev.to', 'habr.com',
           'gitlab.com', 'vercel.app', 'netlify.app', 'pages.dev', 'workers.dev', 'onrender.com', 'herokuapp.com',
           'star-history.com', 'contrib.rocks', 'gumroad.com', 'leanpub.com', 'maven.com', 'duckduckgo.com', 'readthedocs.io',
-          'rtfd.io', 'example.com', 'example.org', 'example.net', 'localhost', 'wikimedia.org', 'archive.org', 'telegram.org'}
+          'rtfd.io', 'example.com', 'example.org', 'example.net', 'localhost', 'wikimedia.org', 'archive.org', 'telegram.org',
+          'zhihu.com', 'csdn.net', 'juejin.cn', 'cnblogs.com', 'jianshu.com', 'segmentfault.com', 'vc.ru', 'dtf.ru',
+          'teletype.in', 'telegra.ph', 'telegraph.ph', 'blogspot.com', 'wordpress.com', 'hashnode.dev', 'hashnode.com',
+          'mirror.xyz', 'ghost.io'}
 BAD_TLD = {'service', 'local', 'internal', 'test', 'invalid', 'localhost', 'example', 'lan', 'home', 'corp', 'svc', 'js', 'ts', 'py',
            'md', 'json', 'html', 'php', 'png', 'jpg', 'svg', 'gif', 'pdf', 'zip'}
 # Pages worth reading: pricing/plans/trial and model lists, in the languages sites use.
@@ -125,7 +130,8 @@ def render(u, anchors):
     except (OSError, ValueError, UnicodeError):
         return ''
     if text:
-        STATS['rendered'] += 1
+        with _STATS_LOCK:
+            STATS['rendered'] += 1
     return text
 
 
@@ -141,8 +147,10 @@ def verify(k, now, hints=()):
     host = k.split('/')[0]
     base = 'https://' + k
     guessed = {base + '/pricing', base + '/models'}
-    queue = [base] if host == 't.me' else [base + '/pricing', base, base + '/models']
-    queue[1:1] = [u for u in hints if same_product(u, k) and u not in queue]
+    queue = [base] if host == 't.me' else [base, base + '/pricing', base + '/models']
+    hint_urls = [u for u in hints if same_product(u, k)]
+    guessed -= set(hint_urls)
+    queue[1:1] = [u for u in hint_urls if u not in queue]
     pages, more, visited, i = {}, set(), set(), 0
     while i < len(queue) and len(visited) < MAX_PAGES:
         u = queue[i]
@@ -165,6 +173,8 @@ def verify(k, now, hints=()):
         pages[u] = t
         more.update(links(t))
         for a in next_pages(anchors, k):
+            guessed.discard(a)
+            guessed.discard(base + urlsplit(a).path.rstrip('/'))
             if a not in queue:
                 queue.append(a)
         for a in sorted(anchors):
@@ -225,6 +235,7 @@ def scout(now, rows, extra=()):
     for item in extra:
         k, source, by_owner = item[:3]
         url = item[3] if len(item) > 3 else None
+        owner_at = item[4] if len(item) > 4 else 0
         if not (k.startswith('t.me/') or valid_host(k)):
             continue
         p = parent(k)
@@ -233,9 +244,9 @@ def scout(now, rows, extra=()):
         add(k, source)
         hint(k, url)
         s = sites[k]
-        if by_owner and not s.get('owner'):
+        if by_owner and (not s.get('owner') or (owner_at and owner_at > s.get('owner_at', 0))):
             # Sent with /add: checked in this run, ahead of everything else.
-            s.update(owner=True, last=0, fails=0, first=int(now) + 10 ** 6)
+            s.update(owner=True, owner_at=int(owner_at or now), last=0, fails=0, first=int(now) + 10 ** 6)
             STATS['owner_added'] += 1
     # Help/app/api subdomains rarely carry the offer; the product site is the parent domain.
     for name in list(sites):
@@ -261,7 +272,7 @@ def scout(now, rows, extra=()):
             continue
         ev = evidences[k] = evidence(pages)
         if not cards:
-            c = candidate(k, pages, sites[k].get('source'), ev)
+            c = candidate(k, pages, sites[k].get('source'), ev, owner=bool(sites[k].get('owner')))
             if c:
                 cands.append(c)
     judged, checks, deferred = judge_sites(cands, now)

@@ -43,6 +43,8 @@ class Detection(unittest.TestCase):
         self.assertTrue(find('Стартовая акция: Claude Opus 5.5 получает 5 долларов на баланс'))
         self.assertTrue(find('今日起 Claude Opus 5.5 注册即送5美元额度'))
         self.assertFalse(find('今日起 Claude Opus 5.5 不适用 注册即送5美元额度'))
+        self.assertFalse(find('Это не free access к Opus 5.5, а пробный период в обход ограничений.'))
+        self.assertFalse(find('Claude Opus 5.5 不是免费额度'))
 
     def test_dated_window(self):
         self.assertTrue(find('$5 in free credits for Claude Opus 5.5', stamp=NOW - 3600))
@@ -198,10 +200,15 @@ class Bot(unittest.TestCase):
         self.assertEqual(prune_sent(sent, {'old_live'}, now), {'recent': now - DAY, 'old_live': now - KEEP_SENT - 1})
 
     def test_context_not_published(self):
-        from cloud import present
+        from cloud import present, dedupe
         c = find('$5 in free credits for Claude Opus 5.5')[0]
         self.assertIn('context', c)
         self.assertNotIn('context', present(c))
+        d = dedupe([{'site': 'a.io', 'product': 'Claude Opus 5.5', 'score': 70},
+                    {'site': 'a.io', 'product': 'Claude Opus 5.5', 'score': 50},
+                    {'site': 'a.io', 'product': 'GPT-6.2 Astra', 'score': 60}])
+        self.assertEqual([(x['site'], x['product'], x['score']) for x in d],
+                         [('a.io', 'Claude Opus 5.5', 70), ('a.io', 'GPT-6.2 Astra', 60)])
 
 
 class LLM(unittest.TestCase):

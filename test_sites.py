@@ -143,6 +143,31 @@ class SiteVerdicts(TempCache):
         self.assertEqual((models, stats['confirmed'], deferred), ([self.llm.MODELS[0], self.llm.MODELS[1]], 1, set()))
         self.llm.ask_site = real
 
+    def test_owner_priority_and_retry_slot_accounting(self):
+        import sitecheck
+        from sitecheck import candidate, judge_sites
+        old_per_run = sitecheck.SITE_PER_RUN
+        sitecheck.SITE_PER_RUN = 2
+        seen = []
+        def ask(site, targets, context, key, model='m', strict=True):
+            seen.append((site, strict))
+            if site == 'mine.io' and strict:
+                raise HTTPError('u', 400, 'bad', {}, io.BytesIO())
+            return VERDICT
+        self.llm.ask_site = ask
+        try:
+            c1 = candidate('aaa.io', PAGES)
+            c2 = candidate('bbb.io', PAGES)
+            c_owner = candidate('mine.io', PAGES, owner=True)
+            cards, stats, deferred = judge_sites([c1, c2, c_owner], NOW, key='k', sleep=lambda s: None)
+            self.assertEqual(seen[0], ('mine.io', True))
+            self.assertEqual(seen[1], ('mine.io', False))
+            # Retry on mine.io must not burn the second SITE_PER_RUN slot: aaa.io still gets checked.
+            self.assertEqual(stats['asked'], 2)
+            self.assertEqual(deferred, {'bbb.io'})
+        finally:
+            sitecheck.SITE_PER_RUN = old_per_run
+
     def test_daily_token_budget(self):
         import llm
         from sitecheck import candidate, judge_sites
@@ -210,6 +235,28 @@ class SiteReading(unittest.TestCase):
         finally:
             net.fetch, net.READER_GAP, net.READER_STATS['n'] = real, gap, n
 
+    def test_verify_renders_linked_spa_pricing_not_unlinked_guess(self):
+        import scout
+        real_page, real_render = scout.page, scout.render
+        rendered = []
+        def fake_page(u, anchors=None):
+            if u == 'https://spa.io':
+                anchors.add('https://spa.io/pricing')
+                return 'Welcome to SPA AI workspace with leading models. ' * 20
+            return ''  # JS-empty shell for /pricing and /models
+        def fake_render(u, anchors=None):
+            rendered.append(u)
+            return 'Pricing: Try Claude Opus 5.5 free for 7 days, no credit card required. ' * 10
+        scout.page, scout.render = fake_page, fake_render
+        try:
+            seen, cards, _, pages = scout.verify('spa.io', NOW)
+            self.assertTrue(seen)
+            self.assertEqual(rendered, ['https://spa.io/pricing'])
+            self.assertIn('https://spa.io/pricing', pages)
+            self.assertNotIn('https://spa.io/models', rendered)
+        finally:
+            scout.page, scout.render = real_page, real_render
+
 
 class Hunt(unittest.TestCase):
     def test_result_links_decode_redirects(self):
@@ -231,7 +278,8 @@ class Hunt(unittest.TestCase):
         self.assertEqual([u for u, _ in items], ['https://deskai.io/en/pricing', 'https://blog.aitools.dev/opus-free'])
         self.assertIn('free for 7 days', items[0][1])
         self.assertEqual([u for u, _ in parse_results('[a](https://deskai.io/x) [b](https://duckduckgo.com/y)')], ['https://deskai.io/x'])
-        for bad in ('https://duckduckgo.com/', 'https://t.me/x', 'https://cdn.cloudflare.com/a', 'https://localhost/'):
+        for bad in ('https://duckduckgo.com/', 'https://t.me/x', 'https://cdn.cloudflare.com/a', 'https://localhost/',
+                    'https://zhuanlan.zhihu.com/p/123'):
             self.assertIsNone(site_of(bad), bad)
         self.assertEqual(site_of('https://www.deskai.io/a'), 'deskai.io')
 
@@ -306,7 +354,7 @@ class Hunt(unittest.TestCase):
                 st = hunt.load_state()
                 jobs = hunt.plan(st)
                 self.assertEqual(len(jobs), hunt.QUERIES_PER_RUN + 2)
-                self.assertEqual({j[0] for j in jobs[:3]}, {'duckduckgo', 'bing', 'mojeek'})
+                self.assertEqual({j[0] for j in jobs[:2]}, {'duckduckgo', 'bing'})
                 self.assertEqual([j[3] for j in jobs[-2:]], ['deskai.io', 'mine.ai'])
                 self.assertIn('%22deskai%22+alternatives', jobs[-2][1])
                 self.assertEqual(st['cursor'], hunt.QUERIES_PER_RUN)

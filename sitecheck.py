@@ -33,7 +33,7 @@ def evidence(pages):
     return {'targets': targets, 'weak': weak, 'free': free}
 
 
-def candidate(site, pages, source=None, ev=None):
+def candidate(site, pages, source=None, ev=None, owner=False):
     """Evidence bundle for the LLM, or None when the site cannot hold an offer."""
     ev = ev or evidence(pages)
     if not (ev['free'] and ev['targets']):
@@ -45,7 +45,7 @@ def candidate(site, pages, source=None, ev=None):
     m = FREE_HINT.search(texts[url])
     snippet = ' '.join(texts[url][max(0, m.start() - 150):m.end() + 200].split()) if m else ''
     return {'site': site, 'targets': ev['targets'], 'context': context, 'url': url, 'snippet': snippet[:360],
-            'source': source, 'hash': hashlib.sha1(context.encode()).hexdigest()[:16]}
+            'source': source, 'owner': bool(owner), 'hash': hashlib.sha1(context.encode()).hexdigest()[:16]}
 
 
 def _benefit(kind, days):
@@ -93,9 +93,9 @@ def judge_sites(cands, now, key=None, sleep=time.sleep):
     cache = llm._read()
     budget = llm._budget(cache, now)
     start = llm.USAGE['tokens']
-    asked, stop, limited = 0, False, set()
+    asked, calls, stop, limited = 0, 0, False, set()
     attempts = [(m, strict) for m in llm.MODELS for strict in (True, False)]
-    for c in sorted(cands, key=lambda c: (-len(c['targets']), c['site'])):
+    for c in sorted(cands, key=lambda c: (not c.get('owner'), -len(c['targets']), c['site'])):
         hit = cache.get('site:' + c['site'])
         spent = budget['tokens'] + llm.USAGE['tokens'] - start
         if hit and hit.get('h') == c['hash'] and now - hit.get('at', 0) < REUSE:
@@ -106,14 +106,15 @@ def judge_sites(cands, now, key=None, sleep=time.sleep):
             deferred.add(c['site'])
             continue
         else:
+            asked += 1
             v = None
             for model, strict in attempts:
                 if model in limited:  # rate limited earlier in this run: try the other model
                     continue
                 try:
-                    if asked:
+                    if calls:
                         sleep(SITE_PAUSE)
-                    asked += 1
+                    calls += 1
                     v = llm.ask_site(c['site'], sorted(c['targets']), c['context'], key, model, strict)
                     break
                 except HTTPError as e:
