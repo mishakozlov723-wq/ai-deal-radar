@@ -119,8 +119,14 @@ class SiteVerdicts(TempCache):
         self.assertEqual(len(calls), 2)
 
     def test_rejections_and_deferrals(self):
-        from sitecheck import candidate, judge_sites
+        from sitecheck import candidate, judge_sites, make_cards
         c = candidate('deskai.io', PAGES)
+        self.assertEqual(make_cards(c, dict(VERDICT, is_byok=True), NOW), [])
+        self.assertEqual(make_cards(c, dict(VERDICT, direct_model_free=False), NOW), [])
+        self.assertEqual(make_cards(c, dict(VERDICT, is_own_service=False), NOW), [])
+        self.assertEqual(make_cards(c, dict(VERDICT, worth_it=False), NOW), [])
+        card_req = make_cards(c, dict(VERDICT, no_card=False), NOW)
+        self.assertTrue(card_req and all(x['card_required'] and x['score'] < 50 for x in card_req))
         self.fake([dict(VERDICT, confidence=0.4)])
         cards, stats, _ = judge_sites([c], NOW, key='k', sleep=lambda s: None)
         self.assertEqual((cards, stats['rejected']), ([], 1))

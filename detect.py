@@ -444,6 +444,30 @@ def condense(pages, limit=6500, pad=200):
     return '\n'.join(out)
 
 
+_CRUMB_USD = re.compile(r'(?i)(?:\$\s*(\d+(?:[.,]\d+)?)|(\d+(?:[.,]\d+)?)\s*(?:\$|usd|доллар))')
+_CRUMB_TINY = re.compile(r'(?i)\b(?:перв(?:ый|ые|ая|ое)\s+(?:ответ|запрос|сообщени)|[1-9]\s*(?:бесплатн\w*\s+)?(?:раз(?:а)?|запрос(?:а|ов)?|вызов(?:а|ов)?|сообщени[йяе]|ответ(?:а|ов)?)\b(?!\s*(?:тыс|млн|k\b|m\b|в\s*день)))')
+
+
+def is_crumb(c):
+    """Drop tiny teasers (< $1 credits, 1-9 free messages/replies). Never drops trials."""
+    kind = c.get('kind')
+    if kind == 'trial':
+        return False
+    text = str(c.get('benefit') or '')
+    if kind == 'credits':
+        m = _CRUMB_USD.search(text)
+        if m:
+            raw = (m[1] or m[2]).replace(',', '.')
+            try:
+                if float(raw) < 1.0:
+                    return True
+            except ValueError:
+                pass
+    if _CRUMB_TINY.search(text):
+        return True
+    return False
+
+
 def describe(c):
     """Short Russian facts line for the catalog and Telegram."""
     day = lambda ts: dt.datetime.fromtimestamp(ts, dt.timezone.utc).strftime('%d.%m.%Y')
@@ -452,6 +476,8 @@ def describe(c):
         parts.append('Действует до ' + day(c['expires']))
     if c.get('needs_payment'):
         parts.append('Похоже, нужна оплата или пополнение')
+    elif c.get('card_required'):
+        parts.append('Требуется привязка карты')
     elif c.get('no_card'):
         parts.append('Карта не нужна')
     if c.get('code'):

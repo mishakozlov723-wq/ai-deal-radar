@@ -12,6 +12,7 @@ const CATALOG = {
     { id: id('a'), product: 'Claude Opus 5.5', benefit: '10 $ бесплатных кредитов', kind: 'credits', url: 'https://a.example/promo', domain: 'a.example', found: now - 3600, no_card: true, code: 'OPUS55', snippet: 'Get $10 in free credits for Claude Opus 5.5' },
     { id: id('b'), product: 'GPT-6.2 Astra', benefit: 'Бесплатно 7 дн.', kind: 'trial', url: 'https://b.example/', domain: 'b.example', found: now - 10 * 86400 },
     { id: id('c'), product: 'Claude Opus 5.5', benefit: '100 $ бесплатных кредитов', kind: 'credits', url: 'https://c.example/', domain: 'c.example', found: now - 100, needs_payment: true },
+    { id: id('d'), product: 'Claude Opus 5.5', benefit: 'Бесплатно 7 дней', kind: 'trial', url: 'https://d.example/', domain: 'd.example', found: now - 100, card_required: true },
     ...Array.from({ length: 6 }, (_, i) => ({ id: (i + 1).toString(16).repeat(64), product: 'Claude Opus 6', benefit: `${i + 1} $ бесплатных кредитов`, kind: 'credits', url: `https://x${i}.example/`, domain: `x${i}.example`, found: now - 5 * 86400 })),
   ],
 };

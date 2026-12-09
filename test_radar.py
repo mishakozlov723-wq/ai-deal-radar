@@ -100,6 +100,19 @@ class Detection(unittest.TestCase):
         self.assertIn('### Near misses', md)
         self.assertIn('\\|', md)
 
+    def test_crumb_filter_keeps_all_trials_and_drops_teasers(self):
+        from detect import is_crumb
+        self.assertTrue(is_crumb({'kind': 'credits', 'benefit': '0.20 $ бесплатных кредитов'}))
+        self.assertTrue(is_crumb({'kind': 'credits', 'benefit': '$0.50 бесплатных кредитов'}))
+        self.assertTrue(is_crumb({'kind': 'free', 'benefit': 'Бесплатно 2 раза'}))
+        self.assertTrue(is_crumb({'kind': 'free', 'benefit': 'Первый ответ бесплатно'}))
+        self.assertTrue(is_crumb({'kind': 'tokens', 'benefit': '1 бесплатный запрос в минуту'}))
+        self.assertFalse(is_crumb({'kind': 'credits', 'benefit': '5 $ бесплатных кредитов'}))
+        self.assertFalse(is_crumb({'kind': 'tokens', 'benefit': '50 бесплатных запросов'}))
+        self.assertFalse(is_crumb({'kind': 'tokens', 'benefit': '1 млн бесплатных токенов'}))
+        self.assertFalse(is_crumb({'kind': 'trial', 'benefit': 'Бесплатно 1 день'}))
+        self.assertFalse(is_crumb({'kind': 'trial', 'benefit': 'Бесплатно 12 часов'}))
+
     def test_overrides(self):
         from cloud import present
         rules = [{'domain': 'nrouter.ai', 'benefit_re': r'\b100\b', 'needs_payment': True, 'note': 'x'}]
@@ -190,6 +203,7 @@ class Bot(unittest.TestCase):
         self.assertEqual(select(cards, {'sent': {'0': now}}, now)[0]['id'], '1')
         self.assertFalse(select([dict(id='e', expires=now, score=60)], {}, now))
         self.assertFalse(select([dict(id='p', expires=None, score=60, needs_payment=True)], {}, now))
+        self.assertFalse(select([dict(id='cr', expires=None, score=60, card_required=True)], {}, now))
         self.assertFalse(select([dict(id='w', expires=None, score=20)], {}, now))
         self.assertFalse(select([dict(id='u', expires=None, score=60, unverified=True)], {}, now))
 
@@ -232,6 +246,10 @@ class LLM(unittest.TestCase):
         c = find('$5 in free credits for Claude Opus 5.5')[0]
         self.assertIsNone(self.llm.apply(c, {'is_offer': False, 'confidence': 0.9}))
         self.assertIsNone(self.llm.apply(c, {'is_offer': True, 'model_ok': False, 'confidence': 0.8}))
+        self.assertIsNone(self.llm.apply(c, {'is_offer': True, 'is_byok': True, 'confidence': 0.8}))
+        self.assertIsNone(self.llm.apply(c, {'is_offer': True, 'direct_model_free': False, 'confidence': 0.8}))
+        self.assertIsNone(self.llm.apply(c, {'is_offer': True, 'is_own_service': False, 'confidence': 0.8}))
+        self.assertIsNone(self.llm.apply(c, {'is_offer': True, 'worth_it': False, 'confidence': 0.8}))
         self.assertEqual(self.llm.apply(c, {'is_offer': False, 'confidence': 0.3})['id'], c['id'])  # unsure: keep
         v = {'is_offer': True, 'model_ok': True, 'needs_payment': True, 'no_card': False, 'benefit_ru': '5 $ на баланс',
              'note_ru': 'Бонус начисляют после пополнения на 5 $.', 'expires': '2026-12-31', 'confidence': 0.9}

@@ -20,8 +20,8 @@ from urllib.parse import urlsplit
 import llm
 from detect import FREE_HINT, card_id, condense, normalize, plural, site_evidence
 
-SITE_PER_RUN = 6       # new verdicts per run; Groq's daily token budget is shared with llm.judge
-SITE_PAUSE = 8         # seconds between site checks: long prompts hit Groq's per-minute token limit
+SITE_PER_RUN = 10      # new verdicts per run; Groq's daily token budget is shared with llm.judge
+SITE_PAUSE = 5         # seconds between site checks: long prompts hit Groq's per-minute token limit
 REUSE = 7 * 86400      # re-ask after a week even if the pages did not change
 MIN_CONFIDENCE = 0.6
 KINDS = ('trial', 'free', 'credits', 'tokens', 'promo')
@@ -58,6 +58,8 @@ def make_cards(c, v, now):
     """Cards for the target models the verdict confirms (only names the detector found)."""
     if not v or not v.get('is_offer'):
         return []
+    if v.get('is_byok') is True or v.get('is_own_service') is False or v.get('direct_model_free') is False or v.get('worth_it') is False:
+        return []
     conf = float(v.get('confidence') or 0)
     if conf < MIN_CONFIDENCE:
         return []
@@ -70,6 +72,7 @@ def make_cards(c, v, now):
     note = str(v.get('note_ru') or '').strip()
     pay = v.get('needs_payment') is True
     no_card = v.get('no_card') is True
+    card_req = v.get('no_card') is False
     out = []
     for name in models:
         fam, model_url = c['targets'][name]
@@ -77,8 +80,8 @@ def make_cards(c, v, now):
             id=card_id(c['site'], name, 'site', ''), product=name, family=fam, kind=kind,
             benefit=benefit[:1].upper() + benefit[1:], code=None, url=c['url'], domain=urlsplit(c['url']).hostname,
             site=c['site'], source=c.get('source') or c['url'], stamp=None, found=int(now), expires=None,
-            trial_days=days, needs_payment=pay, no_card=no_card, launch=False,
-            score=int(55 + 10 * no_card - 35 * pay + 10 * conf), snippet=c['snippet'],
+            trial_days=days, needs_payment=pay, no_card=no_card, card_required=card_req, launch=False,
+            score=int(55 + 10 * no_card - 25 * card_req - 35 * pay + 10 * conf), snippet=c['snippet'],
             ai=round(conf, 2), ai_note=note if 10 <= len(note) <= 200 else None,
             site_judged=True, model_source=model_url))
     return out
@@ -98,7 +101,7 @@ def judge_sites(cands, now, key=None, sleep=time.sleep):
     for c in sorted(cands, key=lambda c: (not c.get('owner'), -len(c['targets']), c['site'])):
         hit = cache.get('site:' + c['site'])
         spent = budget['tokens'] + llm.USAGE['tokens'] - start
-        if hit and hit.get('h') == c['hash'] and now - hit.get('at', 0) < REUSE:
+        if hit and hit.get('ver') == llm.CACHE_VER and hit.get('h') == c['hash'] and now - hit.get('at', 0) < REUSE:
             v = hit.get('v')
             stats['cached'] += 1
         elif not key or stop or asked >= SITE_PER_RUN or spent >= llm.DAY_TOKENS:
@@ -131,7 +134,7 @@ def judge_sites(cands, now, key=None, sleep=time.sleep):
                 deferred.add(c['site'])
                 continue
             stats['asked'] += 1
-            cache['site:' + c['site']] = {'at': int(now), 'h': c['hash'], 'v': v}
+            cache['site:' + c['site']] = {'at': int(now), 'ver': llm.CACHE_VER, 'h': c['hash'], 'v': v}
         found = make_cards(c, v, now)
         stats['confirmed' if found else 'rejected'] += 1
         cards.extend(found)

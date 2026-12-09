@@ -31,10 +31,15 @@ ADDED_AT = ROOT / 'added_at.json'
 FRESH = 3 * 86400
 
 QUERIES = [
-    '"Claude Opus 5.5" free trial', '"Opus 5.5" free credits', '"Claude 5.5 Opus" free',
-    '"GPT-6.2 Astra" free trial', '"Astra 6.2" free credits', '"Opus 5.5" "no credit card"',
-    'all AI models one platform free trial "Claude Opus" "GPT Astra"', 'AI workspace "Opus 5.5" free 7 days',
-    '"Opus 5.5" бесплатно', '"Claude Opus 5.5" пробный период', '"Astra 6.2" бесплатно', 'нейросети "Opus 5.5" без оплаты',
+    '"Claude Opus 5.5" free trial "no credit card"', '"Opus 5.5" free credits', '"Claude 5.5 Opus" free trial',
+    '"GPT-6.2 Astra" free trial "no credit card"', '"Astra 6.2" free credits', '"Opus 5.5" "no credit card"',
+    'all AI models one platform free trial "Claude Opus" "no credit card"', 'AI workspace "Claude Opus" free trial "no credit card"',
+    'AI coding agent "Opus 5.5" free credits OR trial', 'LLM API "Opus 5.5" signup credits OR free tier',
+    '"Claude Opus" "kostenlos testen" "ohne Kreditkarte"', '"Claude 5.5 Opus" kostenlos testen',
+    '"GPT-6.2 Astra" kostenlos testen', 'KI Workspace "Claude Opus" kostenlos',
+    'site:reddit.com/r/ClaudeAI "Opus 5.5" free OR trial OR credits', 'site:reddit.com/r/LocalLLaMA "Opus 5.5" OR "Astra 6.2" free credits',
+    'site:linux.do "Opus 5.5" 免费 OR 公益', 'site:linux.do "Astra 6.2" 免费 OR 额度',
+    '"Opus 5.5" бесплатно', '"Claude Opus 5.5" пробный период без карты', '"Astra 6.2" бесплатно', 'нейросети "Opus 5.5" без оплаты',
     '"Opus 5.5" 免费试用', '"Opus 5.5" 免费额度', '"Astra 6.2" 免费', '"Claude Opus 5.5" 公益站',
     't.me "Opus 5.5" бесплатно', 't.me "Opus 5.5" 免费',
 ]
@@ -42,8 +47,8 @@ ENGINES = [
     ('duckduckgo', 'https://html.duckduckgo.com/html/?q={}'),
     ('bing', 'https://www.bing.com/search?q={}&setlang=en&count=30'),
 ]
-QUERIES_PER_RUN = 6
-ARTICLES_PER_RUN = 8
+QUERIES_PER_RUN = 8
+ARTICLES_PER_RUN = 10
 SNOWBALL_PER_RUN = 2
 CHANNELS_PER_RUN = 8
 MAX_CHANNELS = 80
@@ -336,9 +341,8 @@ def gather(now, rows):
             _count(source, 'unparsed')
             return []
 
-    feeds = [('reddit', u, lambda t: reddit_rows(t, now)) for u in REDDIT]
-    feeds += [('linux.do', u, lambda t: discourse_rows(t, now)) for u in LINUXDO]
-    feeds += [('v2ex', u, lambda t: v2ex_rows(t, now)) for u in V2EX]
+    # Direct Reddit/linux.do JSON APIs block GitHub and Cloudflare IPs; they are searched via Bing/DDG site: queries above.
+    feeds = [('v2ex', u, lambda t: v2ex_rows(t, now)) for u in V2EX]
     articles = []
     with cf.ThreadPoolExecutor(8) as pool:
         s_jobs = [pool.submit(search, j) for j in jobs]

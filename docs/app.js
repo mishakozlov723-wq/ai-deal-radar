@@ -107,12 +107,13 @@ function card(o) {
 
   const meta = [o.domain.replace(/^www\./, '')];
   if (o.needs_payment) meta.push('нужна оплата');
+  else if (o.card_required) meta.push('нужна карта');
   else if (o.no_card) meta.push('без карты');
   if (o.expires) meta.push('до ' + fmtDate.format(o.expires * 1000));
   const m = node('p', null, 'meta');
   meta.forEach((x, i) => {
     if (i) m.append(node('span', ' · ', 'dot'));
-    m.append(node('span', x, x === 'нужна оплата' ? 'warn' : x === 'без карты' ? 'ok' : ''));
+    m.append(node('span', x, (x === 'нужна оплата' || x === 'нужна карта') ? 'warn' : x === 'без карты' ? 'ok' : ''));
   });
   a.append(m);
 
@@ -142,7 +143,7 @@ function status(text) { $('status').hidden = !text; $('status').textContent = te
 
 function live() {
   const now = Date.now() / 1000;
-  return state.offers.filter((o) => !state.hidden.has(short(o.id)) && (!o.expires || o.expires > now) && (state.paid || !o.needs_payment));
+  return state.offers.filter((o) => !state.hidden.has(short(o.id)) && (!o.expires || o.expires > now) && (state.paid || (!o.needs_payment && !o.card_required)));
 }
 
 function renderKinds(list) {

@@ -88,7 +88,7 @@ def present(c, rules=()):
     c['conditions'] = (c['note'] + ' ' if c.get('note') else '') + describe(c)
     if c.get('note'):
         c['ai_note'] = c['note']
-    c['free'] = not c.get('needs_payment')
+    c['free'] = not c.get('needs_payment') and not c.get('card_required')
     for k in PRIVATE:
         c.pop(k, None)
     return c
@@ -121,11 +121,12 @@ def collect():
         warn(f'LLM step skipped: {type(e).__name__}')
         if os.environ.get('GROQ_API_KEY'):
             cards = [dict(c, unverified=True) for c in cards]
+    from detect import is_crumb
     rules = read(OVERRIDES, [])
     previous = {c['id']: c for c in read(CAT, {}).get('offers', [])}
     offers = []
     for c in cards:
-        if c.get('expires') and c['expires'] <= now:
+        if (c.get('expires') and c['expires'] <= now) or is_crumb(c):
             continue
         c = present(c, rules)
         c['found'] = min(c.get('found') or now, previous.get(c['id'], {}).get('found') or now)
@@ -272,6 +273,8 @@ def facts(c):
     f = [esc((c.get('domain') or '').removeprefix('www.'))]
     if c.get('needs_payment'):
         f.append('нужна оплата')
+    elif c.get('card_required'):
+        f.append('нужна карта')
     elif c.get('no_card'):
         f.append('без карты')
     return ' · '.join(f)
@@ -304,7 +307,7 @@ def select(cards, state, now):
     # Unverified cards wait: once the LLM confirms them in a later run they are sent.
     sent = state.get('sent', {})
     fresh = [c for c in cards if c['id'] not in sent and (not c.get('expires') or c['expires'] > now)
-             and not c.get('needs_payment', False) and not c.get('unverified')
+             and not c.get('needs_payment', False) and not c.get('card_required', False) and not c.get('unverified')
              and c.get('score', DIGEST_MIN_SCORE) >= DIGEST_MIN_SCORE]
     return fresh[:DIGEST_MAX]
 

@@ -26,11 +26,12 @@ MAX_SITES = 2500
 MAX_PAGES = 10       # pages read per site
 MAX_HINTS = 3        # pages found by search/catalogs, read before guessing
 KEEP = 7 * 86400
+IDLE_BACKOFF = 3 * 86400  # readable sites with no target models wait 3 days before re-check
 STATS = Counter()    # this run, for the summary
 _STATS_LOCK = threading.Lock()
 
-LISTS = ['cheahjs/free-llm-api-resources', 'zukixa/cool-ai-stuff', 'LiLittleCat/awesome-free-chatgpt',
-         'aishwaryanr/awesome-generative-ai-guide', 'ai-boost/awesome-ai-tools', 'public-apis/public-apis']
+LISTS = ['cheahjs/free-llm-api-resources', 'zukixa/cool-ai-stuff',
+         'aishwaryanr/awesome-generative-ai-guide', 'ai-boost/awesome-ai-tools']
 LINK = re.compile(r'https://[A-Za-z0-9.-]+(?:/[^\s<>\[\]()"`\']*)?')
 SIGNAL = re.compile(r'(?i)\b(?:llms?|chatbots?|opus|astra|claude|chatgpt|gpt|inference|ai (?:chat|model|api|gateway|builder)|language models?|free (?:api|credits|tokens)|model (?:gateway|router)|openai[\s-]compatible|api credits)\b|нейросет|токен|大模型')
 IGNORE = {'github.com', 'githubusercontent.com', 'github.io', 'githubassets.com', 'shields.io', 'youtube.com', 'youtu.be', 'arxiv.org',
@@ -259,10 +260,21 @@ def scout(now, rows, extra=()):
         if parent(k) in sites:  # a product subdomain: read with its parent site
             return False
         s = sites[k]
-        backoff = KEEP if s.get('fails', 0) >= 3 else 0
+        if s.get('fails', 0) >= 3:
+            backoff = KEEP
+        elif s.get('status') == 'readable' and not s.get('owner'):
+            ev = s.get('evidence') or {}
+            backoff = 0 if (ev.get('targets') or ev.get('weak')) else IDLE_BACKOFF
+        else:
+            backoff = 0
         return now - s.get('last', 0) >= backoff
 
-    group = sorted((k for k in sites if due(k)), key=lambda k: (sites[k]['last'], -sites[k].get('first', 0), k))[:SITES_PER_RUN]
+    def rank_site(k):
+        s = sites[k]
+        hot = s.get('status') in ('offer', 'candidate', 'pending') or bool((s.get('evidence') or {}).get('targets'))
+        return (not s.get('owner'), s['last'] > 0, not hot, s['last'], -s.get('first', 0), k)
+
+    group = sorted((k for k in sites if due(k)), key=rank_site)[:SITES_PER_RUN]
     with cf.ThreadPoolExecutor(14) as p:
         results = list(zip(group, p.map(lambda k: verify(k, now, sites[k].get('hints', ())), group)))
 

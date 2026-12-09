@@ -124,7 +124,7 @@ export async function loadCatalog(env) {
 export function visible(cat, state, now) {
   const hidden = new Set((state.blocked || []).map(short));
   return cat.offers.filter((o) => /^[0-9a-f]{64}$/.test(o.id || '') && !hidden.has(short(o.id))
-    && (!o.expires || o.expires > now) && (state.prefs.paid || !o.needs_payment));
+    && (!o.expires || o.expires > now) && (state.prefs.paid || (!o.needs_payment && !o.card_required)));
 }
 export const isNew = (o, now) => now - (o.found || 0) < 72 * 3600;
 
@@ -136,6 +136,7 @@ const kb = (rows) => ({ inline_keyboard: rows.filter((r) => r.length) });
 function facts(o) {
   const f = [esc(host(o))];
   if (o.needs_payment) f.push('нужна оплата');
+  else if (o.card_required) f.push('нужна карта');
   else if (o.no_card) f.push('без карты');
   if (o.expires) f.push('до ' + day(o.expires));
   return f.join(' · ');
@@ -211,7 +212,7 @@ export function settings(state) {
     text: '<b>Настройки</b>\n\nУведомления приходят без звука, только о новых бесплатных акциях.',
     keyboard: kb([
       [btn(`Уведомления: ${state.prefs.notify ? 'вкл' : 'выкл'}`, 't:notify')],
-      [btn(`Акции с оплатой: ${state.prefs.paid ? 'показывать' : 'скрывать'}`, 't:paid')],
+      [btn(`С оплатой / картой: ${state.prefs.paid ? 'показывать' : 'скрывать'}`, 't:paid')],
       n ? [btn(`Скрытые: ${n} · вернуть`, 'r')] : [],
       [btn('← Меню', 'h')],
     ]),
