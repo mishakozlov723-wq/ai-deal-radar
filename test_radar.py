@@ -205,7 +205,7 @@ class Bot(unittest.TestCase):
         self.assertIn('context', c)
         self.assertNotIn('context', present(c))
         d = dedupe([{'site': 'a.io', 'product': 'Claude Opus 5.5', 'score': 70},
-                    {'site': 'a.io', 'product': 'Claude Opus 5.5', 'score': 50},
+                    {'site': 'help.a.io', 'product': 'Claude Opus 5.5', 'score': 50},
                     {'site': 'a.io', 'product': 'GPT-6.2 Astra', 'score': 60}])
         self.assertEqual([(x['site'], x['product'], x['score']) for x in d],
                          [('a.io', 'Claude Opus 5.5', 70), ('a.io', 'GPT-6.2 Astra', 60)])

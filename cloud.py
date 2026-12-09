@@ -95,10 +95,12 @@ def present(c, rules=()):
 
 
 def dedupe(offers):
-    """Keep the highest-ranked card per (site, product) so one site never spams duplicate cards."""
+    """Keep the highest-ranked card per (product_site, product) so one site never spams duplicate cards."""
+    from scout import parent
     seen, out = set(), []
     for c in offers:
-        key = ((c.get('site') or (c.get('domain') or '').removeprefix('www.')).lower(), c.get('product'))
+        h = (c.get('site') or (c.get('domain') or '').removeprefix('www.')).lower()
+        key = (parent(h) or h, c.get('product'))
         if key in seen:
             continue
         seen.add(key)

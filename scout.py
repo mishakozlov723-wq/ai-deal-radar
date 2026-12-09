@@ -102,7 +102,8 @@ def load(path):
     if st.get('version') != VERSION:
         st = {'version': VERSION, 'sites': sites, 'offers': {}}
     st['sites'] = sites
-    st.setdefault('offers', {})
+    offers = st.get('offers') if isinstance(st.get('offers'), dict) else {}
+    st['offers'] = {i: c for i, c in offers.items() if isinstance(c, dict) and (owner(c).startswith('t.me/') or valid_host(owner(c)))}
     return st
 
 
